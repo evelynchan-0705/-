@@ -128,18 +128,94 @@
             <button type="button" onclick="applyPresetOrder('T260801')" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition">
               T260801 (德義FCB升級)
             </button>
+            <button type="button" onclick="applyPresetOrder('T260903')" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition">
+              T260903 (凱基CIS電訪)
+            </button>
           </div>
         </div>
       </section>
 
       <!-- 區塊一：表頭與訂單關聯資訊 -->
-      <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3.5 mb-5">
+      <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
           <div>
             <h2 class="text-base sm:text-lg font-bold text-slate-900">一、表頭與訂單關聯資訊</h2>
-            <p class="text-xs text-slate-500 mt-0.5">對應可行性評估表頭欄位與訂單編號關聯鍵值</p>
+            <p class="text-xs text-slate-500 mt-0.5">對應可行性評估表頭欄位與 2026YR_商機訂單管理（訂單管理）訂單編號關聯鍵值</p>
           </div>
-          <span class="text-xs text-slate-400">必填欄位 *</span>
+          <div class="flex items-center gap-3">
+            <a
+              href="https://docs.google.com/spreadsheets/d/1E1ta2QXhntiQc83y-up-nlyGC5FvRpfaNjSJhrAJp54/edit?pli=1&gid=1340441389#gid=1340441389"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-xs font-semibold text-blue-600 hover:text-blue-800 underline"
+            >
+              開啟 2026YR_商機訂單管理 ↗
+            </a>
+            <span class="text-xs text-slate-400">必填欄位 *</span>
+          </div>
+        </div>
+
+        <!-- Google 試算表（2026YR_商機訂單管理）帶入與同步列 -->
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 sm:p-4 space-y-3">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="sheetOrderSelect" class="text-xs font-bold text-slate-700">
+                從 2026YR_商機訂單管理 帶入：
+              </label>
+              <select
+                id="sheetOrderSelect"
+                onchange="selectSheetOrder(this.value)"
+                class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15"
+              >
+                <option value="">-- 選擇或輸入訂單編號查詢 --</option>
+              </select>
+              <button
+                type="button"
+                onclick="lookupOrderByInput()"
+                class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition"
+              >
+                依訂單編號帶入
+              </button>
+              <button
+                type="button"
+                onclick="toggleSheetSyncBox()"
+                class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition"
+              >
+                CSV 連結同步設定
+              </button>
+            </div>
+            <span id="sheetSourceStatus" class="text-[11px] text-slate-500">
+              已內建 2026YR_商機訂單管理 範例主檔（支援手動輸入單號自動比對）
+            </span>
+          </div>
+
+          <!-- 選填：Google 試算表發佈為 CSV 的連結抓取 -->
+          <div id="sheetSyncBox" class="hidden pt-2 border-t border-slate-200/80 space-y-2">
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input
+                id="googleSheetCsvUrl"
+                type="url"
+                placeholder="貼上 Google 試算表「發佈到網路」的 CSV 連結（或本機/公開 CSV 網址）"
+                class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15"
+              />
+              <button
+                type="button"
+                onclick="fetchGoogleSheetCsv()"
+                class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shrink-0 transition"
+              >
+                抓取 CSV 更新主檔
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-relaxed">
+              說明：若 Google 試算表未設定「發佈到網路（CSV）」或需登入權限／受瀏覽器 CORS 限制，直接抓取可能被阻擋；此時系統會自動保留內建／已載入主檔，您也可先將試算表下載為 CSV 並透過下方「匯入本機 CSV 主檔」載入。
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="px-3 py-1 rounded-lg text-xs font-medium bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 cursor-pointer transition">
+                <span>匯入本機 CSV 主檔</span>
+                <input type="file" accept=".csv,text/csv" onchange="importLocalOrdersCsv(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -151,7 +227,7 @@
               id="orderNo"
               type="text"
               value="T261008"
-              oninput="syncHeaderPreview()"
+              oninput="syncHeaderPreview(); autoMatchOrderNo(this.value)"
               class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 tabular-nums"
               placeholder="例如 T261008"
             />
@@ -469,20 +545,30 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <!-- 左側 7 欄：成本簽呈各項輸入 -->
           <div class="lg:col-span-7 space-y-4">
-            <h3 class="text-sm font-bold text-slate-800">2. 成本簽呈項目明細</h3>
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-800">2. 成本簽呈項目明細</h3>
+              <button
+                type="button"
+                onclick="addCustomCostRow()"
+                class="px-3 py-1 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition"
+              >
+                ＋ 新增成本項目
+              </button>
+            </div>
 
             <div class="overflow-x-auto rounded-xl border border-slate-200">
-              <table class="min-w-[540px] w-full text-left border-collapse">
+              <table class="min-w-[600px] w-full text-left border-collapse">
                 <thead>
                   <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600">
-                    <th class="py-2.5 px-3">項目</th>
-                    <th class="py-2.5 px-2 w-20 text-right">人數</th>
+                    <th class="py-2.5 px-3">項目／廠商</th>
+                    <th class="py-2.5 px-2 w-24 text-right">人數／單位</th>
                     <th class="py-2.5 px-2 w-28 text-right">單價</th>
                     <th class="py-2.5 px-2 w-24 text-right">人月/月數</th>
-                    <th class="py-2.5 px-3 w-32 text-right">小計金額</th>
+                    <th class="py-2.5 px-3 w-28 text-right">小計金額</th>
+                    <th class="py-2.5 px-2 w-12 text-center">操作</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
+                <tbody id="proposalItemsBody" class="divide-y divide-slate-100 text-xs sm:text-sm">
                   <!-- PM -->
                   <tr>
                     <td class="py-2.5 px-3 font-medium text-slate-800">人力費用 — PM</td>
@@ -490,6 +576,7 @@
                     <td class="py-2.5 px-2"><input id="pm_price" type="number" min="0" step="500" value="85000" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
                     <td class="py-2.5 px-2"><input id="pm_months" type="number" min="0" step="0.5" value="0" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
                     <td id="pm_subtotal" class="py-2.5 px-3 text-right font-semibold text-slate-900 tabular-nums">$0</td>
+                    <td class="py-2.5 px-2 text-center text-slate-300">—</td>
                   </tr>
                   <!-- SA -->
                   <tr>
@@ -498,6 +585,7 @@
                     <td class="py-2.5 px-2"><input id="sa_price" type="number" min="0" step="500" value="85000" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
                     <td class="py-2.5 px-2"><input id="sa_months" type="number" min="0" step="0.5" value="0" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
                     <td id="sa_subtotal" class="py-2.5 px-3 text-right font-semibold text-slate-900 tabular-nums">$0</td>
+                    <td class="py-2.5 px-2 text-center text-slate-300">—</td>
                   </tr>
                   <!-- PG -->
                   <tr>
@@ -506,14 +594,30 @@
                     <td class="py-2.5 px-2"><input id="pg_price" type="number" min="0" step="500" value="70000" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
                     <td class="py-2.5 px-2"><input id="pg_months" type="number" min="0" step="0.5" value="12" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
                     <td id="pg_subtotal" class="py-2.5 px-3 text-right font-semibold text-slate-900 tabular-nums">$840,000</td>
+                    <td class="py-2.5 px-2 text-center text-slate-300">—</td>
                   </tr>
-                  <!-- 顧問費用（悅慶） -->
+                  <!-- 顧問費用（可手動輸入／更換廠商） -->
                   <tr class="bg-slate-50/50">
-                    <td class="py-2.5 px-3 font-medium text-slate-800">顧問費用（悅慶）</td>
-                    <td class="py-2.5 px-2 text-right text-xs text-slate-400 tabular-nums">1 式</td>
+                    <td class="py-2.5 px-3">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="font-medium text-slate-800">顧問費用</span>
+                        <span class="text-slate-400">（</span>
+                        <input
+                          id="consult_vendor"
+                          type="text"
+                          value="悅慶"
+                          placeholder="手動輸入廠商"
+                          aria-label="顧問費用廠商名稱"
+                          class="w-24 sm:w-28 rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15"
+                        />
+                        <span class="text-slate-400">）</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-2 text-right text-xs text-slate-500 tabular-nums">1 式</td>
                     <td class="py-2.5 px-2"><input id="consult_price" type="number" min="0" step="500" value="105000" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
                     <td class="py-2.5 px-2"><input id="consult_months" type="number" min="0" step="0.5" value="12" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
                     <td id="consult_subtotal" class="py-2.5 px-3 text-right font-semibold text-slate-900 tabular-nums">$1,260,000</td>
+                    <td class="py-2.5 px-2 text-center text-slate-300">—</td>
                   </tr>
                   <!-- 管理費用 -->
                   <tr>
@@ -522,7 +626,11 @@
                     <td class="py-2.5 px-2"><input id="mgmt_price" type="number" min="0" step="500" value="35000" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
                     <td class="py-2.5 px-2"><input id="mgmt_months" type="number" min="0" step="0.5" value="12" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
                     <td id="mgmt_subtotal" class="py-2.5 px-3 text-right font-semibold text-slate-900 tabular-nums">$420,000</td>
+                    <td class="py-2.5 px-2 text-center text-slate-300">—</td>
                   </tr>
+                </tbody>
+                <tbody id="customCostRowsBody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                  <!-- 使用者自行新增的成本項目列 -->
                 </tbody>
               </table>
             </div>
@@ -532,13 +640,13 @@
               <div class="rounded-xl border border-slate-200 p-3.5 bg-slate-50/40">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-bold text-slate-800">行銷費用（1%）</span>
-                  <span id="marketingRuleBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-medium">未達 15% 毛利</span>
+                  <span id="marketingStatusBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-medium">未計入</span>
                 </div>
-                <p class="text-[11px] text-slate-500 mt-1">註記：超過 15% 毛利才有（以未稅金額 × 1% 計算）</p>
+                <p class="text-[11px] text-slate-500 mt-1">即使毛利超過 15% 也很可能不會發生，預設不套用；實際發生時再勾選計入（未稅金額 × 1%）</p>
                 <div class="mt-2 flex items-center justify-between">
                   <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
-                    <input id="marketingAutoRule" type="checkbox" checked onchange="recalculateAll()" class="rounded border-slate-300" />
-                    <span>依 15% 毛利門檻自動判斷</span>
+                    <input id="includeMarketingFee" type="checkbox" onchange="recalculateAll()" class="rounded border-slate-300" />
+                    <span>勾選計入行銷費用（1%）</span>
                   </label>
                   <span id="calcMarketingFee" class="text-sm font-bold text-slate-900 tabular-nums">$0</span>
                 </div>
@@ -672,6 +780,13 @@
           </button>
           <button
             type="button"
+            onclick="copyOrderSheetRowJson()"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white hover:bg-slate-50 text-blue-700 border border-blue-200 transition"
+          >
+            複製訂單表回寫資料
+          </button>
+          <button
+            type="button"
             onclick="saveToLocalStorage()"
             class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition"
           >
@@ -727,10 +842,11 @@
     // 1. 全域狀態與預設資料設定
     // =========================================================================
     const STORAGE_KEY = 'feasibility_2027_records_v1';
+    const GOOGLE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1E1ta2QXhntiQc83y-up-nlyGC5FvRpfaNjSJhrAJp54/edit?pli=1&gid=1340441389#gid=1340441389';
 
-    // 預設範例訂單對應資料
-    const PRESET_ORDERS = {
-      T261008: {
+    // 內建 2026YR_商機訂單管理（訂單管理分頁）與常用專案主檔參考資料
+    let orderSheetMasterList = [
+      {
         orderNo: 'T261008',
         clientName: '台新銀行',
         projectName: '2027年台新PAY',
@@ -739,34 +855,70 @@
         projectOwner: '陳威廷Timmy',
         contractUnitPrice: 130000,
         contractMonths: 12,
-        contractUnits: 1
+        contractUnits: 1,
+        sourceLabel: '2027 評估基準'
       },
-      T251015: {
-        orderNo: 'T251015',
-        clientName: '台新銀行',
-        projectName: '2026年度台新PAY人力',
-        periodStart: '2026-01-01',
-        periodEnd: '2026-12-31',
-        projectOwner: '陳威廷Timmy',
-        contractUnitPrice: 130000,
-        contractMonths: 12,
-        contractUnits: 1
-      },
-      T260801: {
+      {
         orderNo: 'T260801',
         clientName: '德義資訊',
         projectName: 'FCB_BAW升級案',
-        periodStart: '2026-06-01',
-        periodEnd: '2026-12-31',
-        projectOwner: '詹嘉鈴',
+        periodStart: '2026-09-01',
+        periodEnd: '2027-07-31',
+        projectOwner: '廖志榮',
         contractUnitPrice: 428571,
         contractMonths: 7,
-        contractUnits: 1
+        contractUnits: 1,
+        sourceLabel: '2026YR_商機訂單管理'
+      },
+      {
+        orderNo: 'T251015',
+        clientName: '台新銀行',
+        projectName: '2026年台新PAY人力-1人',
+        periodStart: '2026-01-01',
+        periodEnd: '2026-12-31',
+        projectOwner: '陳威廷',
+        contractUnitPrice: 130000,
+        contractMonths: 12,
+        contractUnits: 1,
+        sourceLabel: '2026YR_商機訂單管理'
+      },
+      {
+        orderNo: 'T260903',
+        clientName: '凱基銀行',
+        projectName: 'CIS-電訪作業專案(第二階段)',
+        periodStart: '2026-09-01',
+        periodEnd: '2027-08-31',
+        projectOwner: '業務窗口',
+        contractUnitPrice: 150000,
+        contractMonths: 12,
+        contractUnits: 1,
+        sourceLabel: '2026YR_商機訂單管理'
+      },
+      {
+        orderNo: 'T260103',
+        clientName: '台新銀行',
+        projectName: '2026年-數金Richart App-13人',
+        periodStart: '2026-01-01',
+        periodEnd: '2026-12-31',
+        projectOwner: '專案窗口',
+        contractUnitPrice: 1650000,
+        contractMonths: 12,
+        contractUnits: 1,
+        sourceLabel: '2026YR_商機訂單管理'
       }
+    ];
+
+    // 快速預設對應表
+    const PRESET_ORDERS = {
+      T261008: orderSheetMasterList[0],
+      T251015: orderSheetMasterList[2],
+      T260801: orderSheetMasterList[1],
+      T260903: orderSheetMasterList[3]
     };
 
-    // 駐點人力明細狀態陣列
+    // 駐點人力明細與自行新增成本項目陣列
     let staffRows = [];
+    let customCostRows = [];
     let currentEditingId = null;
 
     // 數字格式化工具
@@ -887,11 +1039,245 @@
       document.getElementById('contractUnitPrice').value = preset.contractUnitPrice;
       document.getElementById('contractMonths').value = preset.contractMonths;
       document.getElementById('contractUnits').value = preset.contractUnits;
+      document.getElementById('sheetOrderSelect').value = preset.orderNo;
       syncHeaderPreview();
       recalculateAll();
-      showToast(`已帶入範例訂單 ${code}（${preset.projectName}）。`, 'info');
+      showToast(`已帶入訂單 ${code}（${preset.projectName}）。`, 'info');
     }
 
+    // =========================================================================
+    // 2B. 2026YR_商機訂單管理 查詢、CSV 同步與回寫資料複製
+    // =========================================================================
+    function populateSheetOrderSelect() {
+      const sel = document.getElementById('sheetOrderSelect');
+      if (!sel) return;
+      const currentVal = sel.value;
+      sel.innerHTML = '<option value="">-- 選擇或輸入訂單編號查詢 --</option>';
+      orderSheetMasterList.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.orderNo;
+        opt.textContent = `${item.orderNo}｜${item.clientName} — ${item.projectName}`;
+        sel.appendChild(opt);
+      });
+      if (currentVal) sel.value = currentVal;
+    }
+
+    function selectSheetOrder(orderNo) {
+      if (!orderNo) return;
+      const found = orderSheetMasterList.find(o => o.orderNo.toUpperCase() === String(orderNo).trim().toUpperCase());
+      if (found) {
+        applyOrderObject(found, true);
+      }
+    }
+
+    function lookupOrderByInput() {
+      const inputVal = document.getElementById('orderNo').value.trim();
+      if (!inputVal) {
+        showToast('請先在「訂單編號」欄位輸入單號（例如 T260801）。', 'warn');
+        return;
+      }
+      const found = orderSheetMasterList.find(o => o.orderNo.toUpperCase() === inputVal.toUpperCase());
+      if (found) {
+        applyOrderObject(found, true);
+      } else {
+        showToast(`內建主檔查無單號「${inputVal}」，您可直接在下方手動填寫客戶與專案資訊，或匯入／抓取 CSV 主檔。`, 'warn');
+      }
+    }
+
+    function autoMatchOrderNo(rawVal) {
+      const cleaned = String(rawVal || '').trim().toUpperCase();
+      if (!cleaned) return;
+      const found = orderSheetMasterList.find(o => o.orderNo.toUpperCase() === cleaned);
+      if (found) {
+        document.getElementById('sheetOrderSelect').value = found.orderNo;
+        applyOrderObject(found, false);
+      }
+    }
+
+    function applyOrderObject(orderObj, showNotice = false) {
+      document.getElementById('orderNo').value = orderObj.orderNo;
+      if (orderObj.clientName) document.getElementById('clientName').value = orderObj.clientName;
+      if (orderObj.projectName) document.getElementById('projectName').value = orderObj.projectName;
+      if (orderObj.periodStart) document.getElementById('periodStart').value = orderObj.periodStart;
+      if (orderObj.periodEnd) document.getElementById('periodEnd').value = orderObj.periodEnd;
+      if (orderObj.projectOwner) document.getElementById('projectOwner').value = orderObj.projectOwner;
+      if (safeNumber(orderObj.contractUnitPrice, 0) > 0) {
+        document.getElementById('contractUnitPrice').value = orderObj.contractUnitPrice;
+      }
+      if (safeNumber(orderObj.contractMonths, 0) > 0) {
+        document.getElementById('contractMonths').value = orderObj.contractMonths;
+      }
+      if (safeNumber(orderObj.contractUnits, 0) > 0) {
+        document.getElementById('contractUnits').value = orderObj.contractUnits;
+      }
+      syncHeaderPreview();
+      recalculateAll();
+      if (showNotice) {
+        showToast(`已從「${orderObj.sourceLabel || '2026YR_商機訂單管理'}」帶入 ${orderObj.orderNo}（${orderObj.projectName}）。`, 'success');
+      }
+    }
+
+    function toggleSheetSyncBox() {
+      document.getElementById('sheetSyncBox').classList.toggle('hidden');
+    }
+
+    function parseSimpleCsv(csvText) {
+      const lines = String(csvText || '')
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean);
+      if (lines.length < 2) return [];
+
+      const splitCsvLine = (line) => {
+        const result = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              cur += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === ',' && !inQuotes) {
+            result.push(cur.trim());
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        result.push(cur.trim());
+        return result;
+      };
+
+      const headers = splitCsvLine(lines[0]).map(h => h.replace(/^\uFEFF/, ''));
+      const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h.includes(k)));
+
+      const idxOrder = findCol(['訂單編號', '案號', '單號', 'order']);
+      const idxClient = findCol(['客戶', 'client', 'customer']);
+      const idxProject = findCol(['專案', '名稱', 'project']);
+      const idxOwner = findCol(['負責', '業務', '窗口', 'owner']);
+      const idxStart = findCol(['開始', '起日', 'start']);
+      const idxEnd = findCol(['結束', '迄日', 'end']);
+      const idxAmount = findCol(['金額', '未稅', '含稅', '報價', 'amount']);
+
+      const parsedOrders = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCsvLine(lines[i]);
+        const orderNo = (idxOrder >= 0 ? cols[idxOrder] : cols[0]) || '';
+        if (!orderNo) continue;
+
+        const amtRaw = idxAmount >= 0 ? safeNumber(String(cols[idxAmount] || '').replace(/[,$]/g, ''), 0) : 0;
+        parsedOrders.push({
+          orderNo,
+          clientName: idxClient >= 0 ? (cols[idxClient] || '') : '',
+          projectName: idxProject >= 0 ? (cols[idxProject] || '') : '',
+          projectOwner: idxOwner >= 0 ? (cols[idxOwner] || '') : '',
+          periodStart: idxStart >= 0 && /^\d{4}-\d{2}-\d{2}$/.test(cols[idxStart]) ? cols[idxStart] : '2026-01-01',
+          periodEnd: idxEnd >= 0 && /^\d{4}-\d{2}-\d{2}$/.test(cols[idxEnd]) ? cols[idxEnd] : '2026-12-31',
+          contractUnitPrice: amtRaw > 0 ? Math.round(amtRaw / 12) : 130000,
+          contractMonths: 12,
+          contractUnits: 1,
+          sourceLabel: 'CSV 同步主檔'
+        });
+      }
+      return parsedOrders;
+    }
+
+    function mergeOrdersIntoMaster(newOrders) {
+      if (!Array.isArray(newOrders) || newOrders.length === 0) return 0;
+      const map = new Map(orderSheetMasterList.map(o => [o.orderNo.toUpperCase(), o]));
+      newOrders.forEach(item => {
+        map.set(item.orderNo.toUpperCase(), item);
+      });
+      orderSheetMasterList = Array.from(map.values());
+      populateSheetOrderSelect();
+      document.getElementById('sheetSourceStatus').textContent = `已同步主檔（共 ${orderSheetMasterList.length} 筆訂單）`;
+      return newOrders.length;
+    }
+
+    async function fetchGoogleSheetCsv() {
+      const urlInput = document.getElementById('googleSheetCsvUrl').value.trim();
+      if (!urlInput) {
+        showToast('請先貼上 Google 試算表「發佈到網路」的 CSV 連結，或使用「匯入本機 CSV 主檔」。', 'warn');
+        return;
+      }
+      try {
+        const resp = await fetch(urlInput);
+        if (!resp.ok) {
+          throw new Error('HTTP ' + resp.status);
+        }
+        const text = await resp.text();
+        const imported = parseSimpleCsv(text);
+        if (imported.length === 0) {
+          showToast('抓取到內容但未能解析出有效訂單列，請確認 CSV 欄位包含訂單編號。', 'warn');
+          return;
+        }
+        const count = mergeOrdersIntoMaster(imported);
+        showToast(`成功從 CSV 連結同步 ${count} 筆訂單主檔資料。`, 'success');
+      } catch (err) {
+        showToast('無法直接抓取該試算表連結（可能因權限設定或 CORS 限制）。已保留內建主檔，您可改用「匯入本機 CSV 主檔」。', 'warn');
+      }
+    }
+
+    function importLocalOrdersCsv(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const imported = parseSimpleCsv(e.target.result);
+        if (imported.length === 0) {
+          showToast('此 CSV 檔案沒有可辨識的訂單資料列。', 'warn');
+          return;
+        }
+        const count = mergeOrdersIntoMaster(imported);
+        showToast(`已匯入本機 CSV 主檔（${count} 筆訂單）。`, 'success');
+      };
+      reader.readAsText(file, 'utf-8');
+      event.target.value = '';
+    }
+
+    function copyOrderSheetRowJson() {
+      const payload = collectCurrentFormPayload();
+      const s = payload.summary;
+      const rowForSheet = {
+        訂單編號: payload.orderNo,
+        客戶名稱: payload.clientName,
+        專案名稱: payload.projectName,
+        專案期間: `${payload.periodStart} ~ ${payload.periodEnd}`,
+        專案負責人: payload.projectOwner,
+        顧問廠商: payload.proposalInputs.consult_vendor || '',
+        合約未稅金額: Math.round(s.contractNet),
+        駐點總售價未稅: Math.round(s.sumStaffRevenue),
+        駐點評估GP: formatPercent(s.sumStaffProfit, s.sumStaffRevenue),
+        簽呈毛利: Math.round(s.proposalGrossProfit),
+        簽呈毛利率: formatPercent(s.proposalGrossProfit, s.contractNet),
+        稅後盈餘: Math.round(s.netProfitAfterTax),
+        可行性評估狀態: payload.feasibilityStatus,
+        來源試算表: GOOGLE_SHEET_URL
+      };
+      const textToCopy = JSON.stringify(rowForSheet, null, 2);
+
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = textToCopy;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(`已複製 ${payload.orderNo} 的訂單表回寫資料至剪貼簿。`, 'success');
+      } catch (err) {
+        showToast('無法自動複製至剪貼簿，請改用「匯出 JSON」取得資料。', 'warn');
+      }
+    }
+
+    // =========================================================================
+    // 3. Band 參數、駐點人力明細列與自行新增成本項目管理
     // =========================================================================
     // 3. Band 參數與駐點人力明細列管理
     // =========================================================================
@@ -1105,6 +1491,100 @@
         .replace(/>/g, '&gt;');
     }
 
+    // 自行新增成本項目列管理
+    function addCustomCostRow(initial = null) {
+      customCostRows.push({
+        id: 'cost_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name: initial?.name || '',
+        qty: initial?.qty ?? 1,
+        price: initial?.price ?? 0,
+        months: initial?.months ?? 1
+      });
+      renderCustomCostRows();
+      recalculateAll();
+    }
+
+    function removeCustomCostRow(costId) {
+      customCostRows = customCostRows.filter(item => item.id !== costId);
+      renderCustomCostRows();
+      recalculateAll();
+    }
+
+    function updateCustomCostField(costId, field, value) {
+      const target = customCostRows.find(item => item.id === costId);
+      if (!target) return;
+      if (field === 'name') {
+        target.name = value;
+      } else {
+        target[field] = safeNumber(value, 0);
+      }
+      recalculateAll();
+    }
+
+    function renderCustomCostRows() {
+      const tbody = document.getElementById('customCostRowsBody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      customCostRows.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.className = 'bg-amber-50/25 hover:bg-amber-50/50 transition';
+        tr.innerHTML = `
+          <td class="py-2 px-3">
+            <input
+              type="text"
+              value="${escapeHtml(item.name)}"
+              placeholder="輸入成本項目或廠商名稱"
+              oninput="updateCustomCostField('${item.id}', 'name', this.value)"
+              class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs sm:text-sm text-slate-900"
+            />
+          </td>
+          <td class="py-2 px-2">
+            <input
+              type="number"
+              min="0"
+              step="1"
+              value="${item.qty}"
+              oninput="updateCustomCostField('${item.id}', 'qty', this.value)"
+              class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs sm:text-sm text-right tabular-nums"
+            />
+          </td>
+          <td class="py-2 px-2">
+            <input
+              type="number"
+              min="0"
+              step="100"
+              value="${item.price}"
+              oninput="updateCustomCostField('${item.id}', 'price', this.value)"
+              class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs sm:text-sm text-right tabular-nums"
+            />
+          </td>
+          <td class="py-2 px-2">
+            <input
+              type="number"
+              min="0"
+              step="0.5"
+              value="${item.months}"
+              oninput="updateCustomCostField('${item.id}', 'months', this.value)"
+              class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs sm:text-sm text-right tabular-nums"
+            />
+          </td>
+          <td id="custom_cost_subtotal_${item.id}" class="py-2 px-3 text-right font-semibold text-slate-900 tabular-nums">$0</td>
+          <td class="py-2 px-2 text-center">
+            <button
+              type="button"
+              onclick="removeCustomCostRow('${item.id}')"
+              title="刪除此自訂成本項目"
+              class="px-2 py-1 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 transition"
+            >
+              刪除
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
     // =========================================================================
     // 4. 完整計算引擎（駐點人力 + 合約稅務 + 成本簽呈）
     // =========================================================================
@@ -1196,36 +1676,34 @@
         safeNumber(document.getElementById('mgmt_price').value, 0) *
         safeNumber(document.getElementById('mgmt_months').value, 0);
 
+      let customCostSubtotal = 0;
+      customCostRows.forEach(item => {
+        const sub = safeNumber(item.qty, 0) * safeNumber(item.price, 0) * safeNumber(item.months, 0);
+        customCostSubtotal += sub;
+        const subEl = document.getElementById(`custom_cost_subtotal_${item.id}`);
+        if (subEl) subEl.textContent = formatCurrency(sub);
+      });
+
       document.getElementById('pm_subtotal').textContent = formatCurrency(pmSubtotal);
       document.getElementById('sa_subtotal').textContent = formatCurrency(saSubtotal);
       document.getElementById('pg_subtotal').textContent = formatCurrency(pgSubtotal);
       document.getElementById('consult_subtotal').textContent = formatCurrency(consultSubtotal);
       document.getElementById('mgmt_subtotal').textContent = formatCurrency(mgmtSubtotal);
 
-      // 先算不含行銷費用的基礎成本以判斷是否超過 15% 毛利門檻
-      const baseCostWithoutMarketing = pmSubtotal + saSubtotal + pgSubtotal + consultSubtotal + mgmtSubtotal;
-      const preProfit = contractNet - baseCostWithoutMarketing;
-      const preMarginRatio = contractNet !== 0 ? preProfit / contractNet : 0;
-      const over15Percent = preMarginRatio > 0.15;
+      // 基礎成本合計（含自行新增成本項目）
+      const baseCostWithoutMarketing = pmSubtotal + saSubtotal + pgSubtotal + consultSubtotal + mgmtSubtotal + customCostSubtotal;
 
-      const marketingAutoRule = document.getElementById('marketingAutoRule').checked;
-      const marketingRuleBadge = document.getElementById('marketingRuleBadge');
-      let marketingFee = 0;
+      // 行銷費用：即使超過 15% 毛利也很可能不會發生，預設不套用，僅在勾選時以未稅金額 × 1% 計算
+      const includeMarketingFee = document.getElementById('includeMarketingFee').checked;
+      const marketingStatusBadge = document.getElementById('marketingStatusBadge');
+      const marketingFee = includeMarketingFee ? contractNet * 0.01 : 0;
 
-      if (marketingAutoRule) {
-        if (over15Percent) {
-          marketingFee = contractNet * 0.01;
-          marketingRuleBadge.textContent = '已達 >15% 毛利';
-          marketingRuleBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-medium';
-        } else {
-          marketingFee = 0;
-          marketingRuleBadge.textContent = '未達 15% 毛利';
-          marketingRuleBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-medium';
-        }
+      if (includeMarketingFee) {
+        marketingStatusBadge.textContent = '已勾選計入';
+        marketingStatusBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-medium';
       } else {
-        marketingFee = contractNet * 0.01;
-        marketingRuleBadge.textContent = '手動套用 1%';
-        marketingRuleBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-medium';
+        marketingStatusBadge.textContent = '未計入';
+        marketingStatusBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-medium';
       }
 
       const includeSalesBonus = document.getElementById('includeSalesBonus').checked;
@@ -1266,8 +1744,10 @@
         pmSubtotal,
         saSubtotal,
         pgSubtotal,
+        consultVendor: document.getElementById('consult_vendor').value.trim(),
         consultSubtotal,
         mgmtSubtotal,
+        customCostSubtotal,
         marketingFee,
         salesBonusFee,
         totalProposalCost,
@@ -1343,15 +1823,17 @@
           pg_qty: safeNumber(document.getElementById('pg_qty').value, 0),
           pg_price: safeNumber(document.getElementById('pg_price').value, 0),
           pg_months: safeNumber(document.getElementById('pg_months').value, 0),
+          consult_vendor: document.getElementById('consult_vendor').value.trim(),
           consult_price: safeNumber(document.getElementById('consult_price').value, 0),
           consult_months: safeNumber(document.getElementById('consult_months').value, 0),
           mgmt_qty: safeNumber(document.getElementById('mgmt_qty').value, 0),
           mgmt_price: safeNumber(document.getElementById('mgmt_price').value, 0),
           mgmt_months: safeNumber(document.getElementById('mgmt_months').value, 0),
-          marketingAutoRule: document.getElementById('marketingAutoRule').checked,
+          customCostRows: JSON.parse(JSON.stringify(customCostRows)),
+          includeMarketingFee: Boolean(document.getElementById('includeMarketingFee').checked),
           includeSalesBonus: document.getElementById('includeSalesBonus').checked,
-          includeDevBonus: document.getElementById('includeDevBonus').checked,
-          includeOtherBonus: document.getElementById('includeOtherBonus').checked
+          includeDevBonus: Boolean(document.getElementById('includeDevBonus').checked),
+          includeOtherBonus: Boolean(document.getElementById('includeOtherBonus').checked)
         },
         summary: calc
       };
@@ -1407,17 +1889,20 @@
         document.getElementById('pg_qty').value = p.pg_qty ?? 1;
         document.getElementById('pg_price').value = p.pg_price ?? 70000;
         document.getElementById('pg_months').value = p.pg_months ?? 12;
+        document.getElementById('consult_vendor').value = p.consult_vendor ?? '悅慶';
         document.getElementById('consult_price').value = p.consult_price ?? 105000;
         document.getElementById('consult_months').value = p.consult_months ?? 12;
         document.getElementById('mgmt_qty').value = p.mgmt_qty ?? 1;
         document.getElementById('mgmt_price').value = p.mgmt_price ?? 35000;
         document.getElementById('mgmt_months').value = p.mgmt_months ?? 12;
-        document.getElementById('marketingAutoRule').checked = p.marketingAutoRule !== false;
+        customCostRows = Array.isArray(p.customCostRows) ? JSON.parse(JSON.stringify(p.customCostRows)) : [];
+        document.getElementById('includeMarketingFee').checked = Boolean(p.includeMarketingFee);
         document.getElementById('includeSalesBonus').checked = p.includeSalesBonus !== false;
         document.getElementById('includeDevBonus').checked = Boolean(p.includeDevBonus);
         document.getElementById('includeOtherBonus').checked = Boolean(p.includeOtherBonus);
       }
 
+      renderCustomCostRows();
       staffRows = Array.isArray(rec.staffRows) && rec.staffRows.length > 0
         ? JSON.parse(JSON.stringify(rec.staffRows))
         : createDefaultStaffRows();
@@ -1464,9 +1949,12 @@
       document.getElementById('pg_qty').value = 1;
       document.getElementById('pg_price').value = 70000;
       document.getElementById('pg_months').value = 12;
+      document.getElementById('consult_vendor').value = '悅慶';
       document.getElementById('consult_price').value = 105000;
       document.getElementById('consult_months').value = 12;
-      document.getElementById('marketingAutoRule').checked = true;
+      customCostRows = [];
+      renderCustomCostRows();
+      document.getElementById('includeMarketingFee').checked = false;
       document.getElementById('includeSalesBonus').checked = true;
       document.getElementById('includeDevBonus').checked = false;
       document.getElementById('includeOtherBonus').checked = false;
@@ -1609,8 +2097,11 @@
     // 6. 初始化執行
     // =========================================================================
     (function initApp() {
+      populateSheetOrderSelect();
       staffRows = createDefaultStaffRows();
+      customCostRows = [];
       renderStaffRows();
+      renderCustomCostRows();
       syncHeaderPreview();
       recalculateAll();
       updateSavedBadgeCount();
