@@ -428,6 +428,7 @@
       </div>
     </div>
 
+    <!-- 狀態橫幅 -->
     <div class="status-banner" id="statusBanner">
       <div class="inline-flex" style="flex-wrap: wrap;">
         <strong id="bannerOrderCode">T261008</strong>
@@ -444,12 +445,14 @@
       </div>
     </div>
 
+    <!-- 一、表頭與訂單關聯資訊 -->
     <section class="card">
       <div class="section-head">
         <h2>一、表頭與訂單關聯資訊</h2>
         <span class="hint">對應可行性評估表頭欄位與 2026YR_商機訂單管理（訂單管理）訂單編號關聯鍵值</span>
       </div>
 
+      <!-- 2026YR_商機訂單管理 查詢與 CSV 同步 -->
       <div class="sync-box no-print">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
           <div class="inline-flex" style="flex-wrap:wrap;">
@@ -544,6 +547,7 @@
       </div>
     </section>
 
+    <!-- 二、駐點人力明細表 -->
     <section class="card">
       <div class="section-head">
         <h2>二、駐點人力明細表（2027 Band 單價試算）</h2>
@@ -585,6 +589,7 @@
       </div>
     </section>
 
+    <!-- 三、合約稅務與成本簽呈明細 -->
     <section class="card">
       <div class="section-head">
         <h2>三、合約稅務與成本簽呈明細</h2>
@@ -638,6 +643,7 @@
         </table>
       </div>
 
+      <!-- 彈性費用卡片（行銷費預設不套用） -->
       <div class="grid-2" style="margin-top:16px;">
         <div class="toggle-card">
           <div>
@@ -716,6 +722,7 @@
         </div>
       </div>
 
+      <!-- 簽呈總結 KPI -->
       <div class="kpi-grid">
         <div class="kpi">
           <div class="k-label">簽呈成本合計（含稅費／勾選項目）</div>
@@ -745,6 +752,7 @@
       </div>
     </section>
 
+    <!-- 四、紀錄管理與回寫工具 -->
     <section class="card no-print">
       <div class="section-head">
         <h2>四、本機紀錄與商機訂單表回寫</h2>
@@ -792,6 +800,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
+    // 2027 年度 Band 日單價（日單價 * 20 天 = 月成本基準）
     const BAND_DAILY_RATES = {
       Band5: 3200,
       Band6: 3600,
@@ -801,6 +810,7 @@
       Custom: 4000
     };
 
+    // 內建商機訂單主檔（對齊 2026YR_商機訂單管理 訂單管理欄位）
     const DEFAULT_MASTER_ORDERS = [
       {
         orderCode: "T261008",
@@ -944,6 +954,7 @@
         { id: uid(), kind: "standard", label: "人力費用 — PM", vendor: "", headcountMode: "number", headcountVal: 0, customHeadcount: 1, unit: "人", unitPrice: 85000, months: 0 },
         { id: uid(), kind: "standard", label: "人力費用 — SA", vendor: "", headcountMode: "number", headcountVal: 0, customHeadcount: 1, unit: "人", unitPrice: 85000, months: 0 },
         { id: uid(), kind: "standard", label: "人力費用 — PG", vendor: "", headcountMode: "number", headcountVal: 0, customHeadcount: 1, unit: "人", unitPrice: 70000, months: 12 },
+        // 顧問費用：人數採用下拉式選單，廠商可手動修改
         { id: uid(), kind: "consultant", label: "顧問費用", vendor: "悅慶", headcountMode: "select", headcountVal: 1, customHeadcount: 2, unit: "式", unitPrice: 105000, months: 12 },
         { id: uid(), kind: "standard", label: "管理費用", vendor: "", headcountMode: "number", headcountVal: 0, customHeadcount: 1, unit: "月", unitPrice: 35000, months: 12 }
       ];
@@ -1209,6 +1220,7 @@
       let totalStaffCost = 0;
       let totalStaffRev = 0;
 
+      // 同步更新人力列小計而不破壞輸入焦點
       const tbody = document.getElementById("staffTableBody");
       const trs = tbody.querySelectorAll("tr");
 
@@ -1241,6 +1253,7 @@
       document.getElementById("staffTotalProfit").textContent = fmtCurrency(totalStaffProfit);
       document.getElementById("staffTotalGP").textContent = fmtPercent(totalStaffGP);
 
+      // 成本簽呈項目小計
       let baseItemsTotal = 0;
       const costTrs = document.getElementById("costItemsBody").querySelectorAll("tr");
       costItems.forEach((item, idx) => {
@@ -1254,6 +1267,7 @@
       });
       document.getElementById("baseCostItemsTotal").textContent = fmtCurrency(baseItemsTotal);
 
+      // 合約稅務與彈性費用
       const preTax = Math.max(0, parseNumber(document.getElementById("contractPreTax").value, 0));
       const inclTax = Math.max(0, parseNumber(document.getElementById("contractInclTax").value, 0));
       const vat = inclTax - preTax;
@@ -1261,6 +1275,7 @@
 
       document.getElementById("vatAmountDisplay").value = fmtCurrency(vat);
 
+      // 行銷費用：預設不套用，僅勾選時計算
       const includeMarketing = document.getElementById("includeMarketing").checked;
       const marketingAmt = includeMarketing ? preTax * 0.01 : 0;
       document.getElementById("marketingAmountDisplay").textContent = fmtCurrency(marketingAmt);
@@ -1280,6 +1295,7 @@
       const totalSignoffCost = baseItemsTotal + stampDuty + marketingAmt + salesBonusAmt + devBonusAmt + otherBonusAmt;
       const grossProfit = preTax - totalSignoffCost;
       const gpRate = preTax > 0 ? grossProfit / preTax : 0;
+      // 稅後淨利估算（正毛利時以 20% 營所稅估算參考值）
       const estTax = grossProfit > 0 ? grossProfit * 0.20 : 0;
       const netProfit = grossProfit - estTax;
       const netMargin = preTax > 0 ? netProfit / preTax : 0;
@@ -1409,10 +1425,12 @@
     }
 
     function parseOrdersFromCsvText(csvText) {
-      const lines = csvText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const lines = csvText.split(/
+?
+/).map((l) => l.trim()).filter(Boolean);
       if (lines.length < 2) return [];
 
-      const headers = parseCsvLine(lines[0]).map((h) => h.replace(/^\uFEFF/, ""));
+      const headers = parseCsvLine(lines[0]).map((h) => h.replace(/^﻿/, ""));
       const idxOrder = headers.findIndex((h) => h.includes("訂單編號"));
       if (idxOrder === -1) return [];
 
@@ -1467,6 +1485,7 @@
       document.getElementById("masterLastSync").textContent = `最後更新：${nowStr}`;
       refreshOrderLookupUI();
 
+      // 若目前表單單號剛好在主檔內，提示可一鍵帶入
       const curCode = document.getElementById("orderCode").value.trim();
       const matchCur = masterOrders.find((o) => o.orderCode === curCode);
       const extraHint = matchCur ? `（已偵測到目前表單單號 ${curCode} 存在於新主檔中）` : "";
@@ -1735,6 +1754,7 @@
       const m = getSummaryMetrics(state);
       const periodStr = `${state.periodStart || ""} ~ ${state.periodEnd || ""}`;
 
+      // 對應 2026YR_商機訂單管理「總表」與「訂單管理」關鍵回寫欄位（TSV 可直接貼入 Google 試算表／Excel）
       const headers = [
         "訂單編號", "客戶名稱", "專案名稱", "專案期間", "負責人",
         "報價/總售價(未稅)", "毛利率/GP", "評估狀態", "簽呈成本合計", "稅後淨利率", "備註"
@@ -1833,6 +1853,7 @@
       showToast("已匯出 CSV");
     }
 
+    // 匯出 Excel（產生多工作表 SpreadsheetML XML / .xls，Excel 與 Google 試算表皆可直接開啟）
     function exportExcel() {
       const state = collectFormState();
       const m = getSummaryMetrics(state);
@@ -1999,6 +2020,7 @@
       return escapeHtml(str);
     }
 
+    // 初始化
     (function bootstrap() {
       try {
         const savedMaster = JSON.parse(localStorage.getItem(STORAGE_MASTER_KEY) || "null");
