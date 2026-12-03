@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>駐點用可行性評估與成本簽呈線上表單 (2027)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* 隱藏數字輸入框上下箭頭，保持表格乾淨 */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.5;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">可行性評估與成本簽呈線上表單</h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+              2027 試算版
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block truncate">駐點人力 Band 單價試算、稅務換算與簽呈毛利整合工具</p>
+        </div>
+      </div>
+
+      <!-- 視圖切換按鈕 -->
+      <nav class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 shrink-0" aria-label="主要視圖切換">
+        <button
+          id="navFormBtn"
+          type="button"
+          onclick="switchView('form')"
+          class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-slate-900 text-white shadow-xs"
+        >
+          可行性評估表單
+        </button>
+        <button
+          id="navListBtn"
+          type="button"
+          onclick="switchView('list')"
+          class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5"
+        >
+          <span>已建立評估清單</span>
+          <span id="savedCountBadge" class="px-1.5 py-0.2 text-xs rounded-full bg-slate-200 text-slate-700 tabular-nums">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 獨立原型免責提示橫幅 -->
+  <div class="bg-amber-50/90 border-b border-amber-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-900">
+      <div class="flex items-start sm:items-center gap-2">
+        <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span>
+          <strong>獨立網頁試算工具說明：</strong>本畫面為獨立單機網頁原型，所有資料暫存於您的瀏覽器本機（<code class="px-1 py-0.5 bg-amber-100 rounded">localStorage</code>），<strong>不會直接寫入或修改公司正式訂單管理系統</strong>。
+        </span>
+      </div>
+      <span id="headerOrderSyncHint" class="font-medium text-amber-800 shrink-0"></span>
+    </div>
+  </div>
+
+  <!-- 訊息提示列（取代 alert/confirm） -->
+  <div id="toastBanner" class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-4 hidden">
+    <div id="toastInner" class="rounded-xl px-4 py-3 text-sm font-medium flex items-center justify-between gap-3 border shadow-xs">
+      <span id="toastMessage"></span>
+      <button type="button" onclick="hideToast()" class="text-xs underline opacity-75 hover:opacity-100">關閉</button>
+    </div>
+  </div>
+
+  <!-- 主內容區 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- ==================== 視圖一：線上表單填寫 ==================== -->
+    <div id="formView" class="space-y-6">
+
+      <!-- 訂單與評估狀態列（仿截圖風格） -->
+      <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="previewOrderCode" class="text-base sm:text-lg font-bold text-blue-700 tabular-nums">T261008</span>
+              <span class="text-slate-300">/</span>
+              <span id="previewOrderTitle" class="text-base sm:text-lg font-semibold text-slate-900">台新銀行 · 2027年台新PAY</span>
+              <span id="docStatusBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                草稿
+              </span>
+              <span id="feasibilityStatusBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                缺可行性評估
+              </span>
+            </div>
+            <p id="feasibilityStatusDesc" class="text-xs text-slate-500">
+              目前評估單狀態為「草稿」，對應訂單狀態仍標示為「缺可行性評估」；切換為「待審核」或「已核准」並儲存後，將自動更新為「已完成可行性評估」。
+            </p>
+          </div>
+
+          <!-- 快速帶入範例訂單 -->
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <span class="text-xs text-slate-500 font-medium">快速帶入範例：</span>
+            <button type="button" onclick="applyPresetOrder('T261008')" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition">
+              T261008 (2027台新PAY)
+            </button>
+            <button type="button" onclick="applyPresetOrder('T251015')" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition">
+              T251015 (2026台新PAY)
+            </button>
+            <button type="button" onclick="applyPresetOrder('T260801')" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition">
+              T260801 (德義FCB升級)
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 區塊一：表頭與訂單關聯資訊 -->
+      <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3.5 mb-5">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">一、表頭與訂單關聯資訊</h2>
+            <p class="text-xs text-slate-500 mt-0.5">對應可行性評估表頭欄位與訂單編號關聯鍵值</p>
+          </div>
+          <span class="text-xs text-slate-400">必填欄位 *</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <label for="orderNo" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              訂單編號 <span class="text-rose-500">*</span>
+            </label>
+            <input
+              id="orderNo"
+              type="text"
+              value="T261008"
+              oninput="syncHeaderPreview()"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 tabular-nums"
+              placeholder="例如 T261008"
+            />
+          </div>
+
+          <div>
+            <label for="clientName" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              客戶名稱 <span class="text-rose-500">*</span>
+            </label>
+            <input
+              id="clientName"
+              type="text"
+              value="台新銀行"
+              oninput="syncHeaderPreview()"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+              placeholder="請輸入客戶名稱"
+            />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="projectName" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              專案名稱 <span class="text-rose-500">*</span>
+            </label>
+            <input
+              id="projectName"
+              type="text"
+              value="2027年台新PAY"
+              oninput="syncHeaderPreview()"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+              placeholder="請輸入專案名稱"
+            />
+          </div>
+
+          <div>
+            <label for="periodStart" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              專案期間（起） <span class="text-rose-500">*</span>
+            </label>
+            <input
+              id="periodStart"
+              type="date"
+              value="2027-01-01"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 tabular-nums"
+            />
+          </div>
+
+          <div>
+            <label for="periodEnd" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              專案期間（訖） <span class="text-rose-500">*</span>
+            </label>
+            <input
+              id="periodEnd"
+              type="date"
+              value="2027-12-31"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 tabular-nums"
+            />
+          </div>
+
+          <div>
+            <label for="projectOwner" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              專案負責人 <span class="text-rose-500">*</span>
+            </label>
+            <input
+              id="projectOwner"
+              type="text"
+              value="陳威廷Timmy"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+              placeholder="請輸入專案負責人"
+            />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="fillDate" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                填單日期
+              </label>
+              <input
+                id="fillDate"
+                type="date"
+                value="2026-12-03"
+                class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 tabular-nums"
+              />
+            </div>
+
+            <div>
+              <label for="docStatus" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                評估單狀態
+              </label>
+              <select
+                id="docStatus"
+                onchange="syncHeaderPreview()"
+                class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs sm:text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+              >
+                <option value="草稿" selected>草稿</option>
+                <option value="待審核">待審核</option>
+                <option value="已核准">已核准</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 區塊二：駐點人力明細與 Band 單價參數 -->
+      <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">二、駐點人力明細（2027 Band 單價規則）</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              預設月單價以「日單價 × 20 天」計算；選擇「外包/Freelancer」時，依輸入報價乘以 <span id="freelancerRateLabel" class="font-semibold text-slate-700">1.15</span> 倍率計算成本
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              onclick="toggleBandRatesPanel()"
+              class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition"
+            >
+              檢視／調整 Band 單價參數
+            </button>
+            <button
+              type="button"
+              onclick="addStaffRow()"
+              class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-900 hover:bg-slate-800 text-white shadow-xs transition flex items-center gap-1"
+            >
+              <span>+ 新增人力列</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Band 單價參數區（預設收合，可展開微調） -->
+        <div id="bandRatesPanel" class="hidden bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700">2027 年度角色日單價／月單價與外包倍率設定</span>
+            <button type="button" onclick="resetBandRates()" class="text-xs text-blue-600 hover:underline font-medium">
+              還原 2027 預設值
+            </button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+              <label class="block text-[11px] font-semibold text-slate-500">Band9 日單價</label>
+              <input id="rate_Band9_day" type="number" step="100" value="11000" oninput="recalculateAll()" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1 text-xs tabular-nums" />
+              <div id="rate_Band9_month_preview" class="mt-1 text-[11px] text-slate-600 tabular-nums">月單價：$220,000</div>
+            </div>
+            <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+              <label class="block text-[11px] font-semibold text-slate-500">Band8 日單價</label>
+              <input id="rate_Band8_day" type="number" step="100" value="10000" oninput="recalculateAll()" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1 text-xs tabular-nums" />
+              <div id="rate_Band8_month_preview" class="mt-1 text-[11px] text-slate-600 tabular-nums">月單價：$200,000</div>
+            </div>
+            <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+              <label class="block text-[11px] font-semibold text-slate-500">Band7 日單價</label>
+              <input id="rate_Band7_day" type="number" step="100" value="9000" oninput="recalculateAll()" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1 text-xs tabular-nums" />
+              <div id="rate_Band7_month_preview" class="mt-1 text-[11px] text-slate-600 tabular-nums">月單價：$180,000</div>
+            </div>
+            <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+              <label class="block text-[11px] font-semibold text-slate-500">Band6 日單價</label>
+              <input id="rate_Band6_day" type="number" step="100" value="8000" oninput="recalculateAll()" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1 text-xs tabular-nums" />
+              <div id="rate_Band6_month_preview" class="mt-1 text-[11px] text-slate-600 tabular-nums">月單價：$160,000</div>
+            </div>
+            <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+              <label class="block text-[11px] font-semibold text-slate-500">Band5 日單價</label>
+              <input id="rate_Band5_day" type="number" step="100" value="7000" oninput="recalculateAll()" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1 text-xs tabular-nums" />
+              <div id="rate_Band5_month_preview" class="mt-1 text-[11px] text-slate-600 tabular-nums">月單價：$140,000</div>
+            </div>
+            <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+              <label class="block text-[11px] font-semibold text-slate-500">外包/Freelancer 倍率</label>
+              <input id="rate_freelancer_mult" type="number" step="0.01" value="1.15" oninput="recalculateAll()" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1 text-xs tabular-nums" />
+              <div class="mt-1 text-[11px] text-slate-500">外包報價 × 倍率</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 駐點人力明細表格 -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="min-w-[1080px] w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                <th class="py-3 px-3 w-12 text-center">#</th>
+                <th class="py-3 px-3 w-24">角色</th>
+                <th class="py-3 px-3 w-36">姓名</th>
+                <th class="py-3 px-3 w-40">計費類別</th>
+                <th class="py-3 px-3 w-32 text-right">外包報價/月</th>
+                <th class="py-3 px-3 w-24 text-right">駐點月數</th>
+                <th class="py-3 px-3 w-32 text-right">每月小計成本</th>
+                <th class="py-3 px-3 w-36 text-right">專案總成本</th>
+                <th class="py-3 px-3 w-36 text-right">月售價(未稅)</th>
+                <th class="py-3 px-3 w-36 text-right">總售價(未稅)</th>
+                <th class="py-3 px-3 w-48">備註(進/退場)</th>
+                <th class="py-3 px-2 w-16 text-center">操作</th>
+              </tr>
+            </thead>
+            <tbody id="staffTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+              <!-- 由 JavaScript 動態渲染 -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 駐點評估彙總卡片 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+            <div class="text-xs font-medium text-slate-500">駐點總成本合計</div>
+            <div id="sumStaffCost" class="mt-1 text-lg sm:text-xl font-bold text-slate-900 tabular-nums">$0</div>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+            <div class="text-xs font-medium text-slate-500">駐點總售價（未稅）合計</div>
+            <div id="sumStaffRevenue" class="mt-1 text-lg sm:text-xl font-bold text-slate-900 tabular-nums">$0</div>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+            <div class="text-xs font-medium text-slate-500">駐點評估利潤（未稅售價 - 總成本）</div>
+            <div id="sumStaffProfit" class="mt-1 text-lg sm:text-xl font-bold text-emerald-700 tabular-nums">$0</div>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+            <div class="text-xs font-medium text-slate-500">駐點評估 GP（分母為 0 安全顯示 0.00%）</div>
+            <div id="sumStaffGP" class="mt-1 text-lg sm:text-xl font-bold text-indigo-700 tabular-nums">0.00%</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 區塊三：合約金額與成本簽呈試算 -->
+      <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">三、合約金額與成本簽呈試算</h2>
+            <p class="text-xs text-slate-500 mt-0.5">整合合約含稅／未稅／印花稅換算、人力與顧問／管理費、獎金與稅後淨利率</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              onclick="setMgmtPreset(1, 35000, 12)"
+              class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition"
+            >
+              管理費：1人×12月 ($420,000)
+            </button>
+            <button
+              type="button"
+              onclick="setMgmtPreset(0, 35000, 0)"
+              class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition"
+            >
+              切回原始 0 人月
+            </button>
+          </div>
+        </div>
+
+        <!-- 合約金額與稅務換算區 -->
+        <div class="bg-slate-50/80 rounded-2xl border border-slate-200/90 p-4 sm:p-5 space-y-4">
+          <h3 class="text-sm font-bold text-slate-800">1. 合約金額與稅務試算</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label for="contractUnitPrice" class="block text-xs font-semibold text-slate-700 mb-1">
+                合約月單價（含稅）
+              </label>
+              <input
+                id="contractUnitPrice"
+                type="number"
+                step="100"
+                value="130000"
+                oninput="recalculateAll()"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-slate-900/15"
+              />
+            </div>
+            <div>
+              <label for="contractMonths" class="block text-xs font-semibold text-slate-700 mb-1">
+                合約月數
+              </label>
+              <input
+                id="contractMonths"
+                type="number"
+                min="0"
+                step="1"
+                value="12"
+                oninput="recalculateAll()"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-slate-900/15"
+              />
+            </div>
+            <div>
+              <label for="contractUnits" class="block text-xs font-semibold text-slate-700 mb-1">
+                單位
+              </label>
+              <input
+                id="contractUnits"
+                type="number"
+                min="0"
+                step="1"
+                value="1"
+                oninput="recalculateAll()"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-slate-900/15"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5">
+              <div class="text-xs text-slate-500">合約總價（含稅）</div>
+              <div id="calcContractGross" class="mt-1 text-base sm:text-lg font-bold text-slate-900 tabular-nums">$1,560,000</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">月單價 × 月數 × 單位</div>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5">
+              <div class="text-xs text-slate-500">未稅金額（÷ 1.05）</div>
+              <div id="calcContractNet" class="mt-1 text-base sm:text-lg font-bold text-blue-700 tabular-nums">$1,485,714</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">合約總價(含稅) / 1.05</div>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5">
+              <div class="text-xs text-slate-500">營業稅額（5%）</div>
+              <div id="calcVatTax" class="mt-1 text-base sm:text-lg font-bold text-slate-700 tabular-nums">$74,286</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">未稅金額 × 0.05</div>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5">
+              <div class="text-xs text-slate-500">印花稅</div>
+              <div id="calcStampTax" class="mt-1 text-base sm:text-lg font-bold text-slate-700 tabular-nums">$1,485</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Math.floor(未稅金額 / 1000)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 成本簽呈項目明細與利潤／盈餘總結 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- 左側 7 欄：成本簽呈各項輸入 -->
+          <div class="lg:col-span-7 space-y-4">
+            <h3 class="text-sm font-bold text-slate-800">2. 成本簽呈項目明細</h3>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="min-w-[540px] w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600">
+                    <th class="py-2.5 px-3">項目</th>
+                    <th class="py-2.5 px-2 w-20 text-right">人數</th>
+                    <th class="py-2.5 px-2 w-28 text-right">單價</th>
+                    <th class="py-2.5 px-2 w-24 text-right">人月/月數</th>
+                    <th class="py-2.5 px-3 w-32 text-right">小計金額</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
+                  <!-- PM -->
+                  <tr>
+                    <td class="py-2.5 px-3 font-medium text-slate-800">人力費用 — PM</td>
+                    <td class="py-2.5 px-2"><input id="pm_qty" type="number" min="0" step="1" value="0" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
+                    <td class="py-2.5 px-2"><input id="pm_price" type="number" min="0" step="500" value="85000" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
+                    <td class="py-2.5 px-2"><input id="pm_months" type="number" min="0" step="0.5" value="0" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
+                    <td id="pm_subtotal" class="py-2.5 px-3 text-right font-semibold text-slate-900 tabular-nums">$0</td>
+                  </tr>
+                  <!-- SA -->
+                  <tr>
+                    <td class="py-2.5 px-3 font-medium text-slate-800">人力費用 — SA</td>
+                    <td class="py-2.5 px-2"><input id="sa_qty" type="number" min="0" step="1" value="0" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
+                    <td class="py-2.5 px-2"><input id="sa_price" type="number" min="0" step="500" value="85000" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
+                    <td class="py-2.5 px-2"><input id="sa_months" type="number" min="0" step="0.5" value="0" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
+                    <td id="sa_subtotal" class="py-2.5 px-3 text-right font-semibold text-slate-900 tabular-nums">$0</td>
+                  </tr>
+                  <!-- PG -->
+                  <tr>
+                    <td class="py-2.5 px-3 font-medium text-slate-800">人力費用 — PG</td>
+                    <td class="py-2.5 px-2"><input id="pg_qty" type="number" min="0" step="1" value="1" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
+                    <td class="py-2.5 px-2"><input id="pg_price" type="number" min="0" step="500" value="70000" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
+                    <td class="py-2.5 px-2"><input id="pg_months" type="number" min="0" step="0.5" value="12" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
+                    <td id="pg_subtotal" class="py-2.5 px-3 text-right font-semibold text-slate-900 tabular-nums">$840,000</td>
+                  </tr>
+                  <!-- 顧問費用（悅慶） -->
+                  <tr class="bg-slate-50/50">
+                    <td class="py-2.5 px-3 font-medium text-slate-800">顧問費用（悅慶）</td>
+                    <td class="py-2.5 px-2 text-right text-xs text-slate-400 tabular-nums">1 式</td>
+                    <td class="py-2.5 px-2"><input id="consult_price" type="number" min="0" step="500" value="105000" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
+                    <td class="py-2.5 px-2"><input id="consult_months" type="number" min="0" step="0.5" value="12" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
+                    <td id="consult_subtotal" class="py-2.5 px-3 text-right font-semibold text-slate-900 tabular-nums">$1,260,000</td>
+                  </tr>
+                  <!-- 管理費用 -->
+                  <tr>
+                    <td class="py-2.5 px-3 font-medium text-slate-800">管理費用</td>
+                    <td class="py-2.5 px-2"><input id="mgmt_qty" type="number" min="0" step="1" value="1" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
+                    <td class="py-2.5 px-2"><input id="mgmt_price" type="number" min="0" step="500" value="35000" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
+                    <td class="py-2.5 px-2"><input id="mgmt_months" type="number" min="0" step="0.5" value="12" oninput="recalculateAll()" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-right tabular-nums" /></td>
+                    <td id="mgmt_subtotal" class="py-2.5 px-3 text-right font-semibold text-slate-900 tabular-nums">$420,000</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- 行銷費用、業務獎金與專案績效獎金 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="rounded-xl border border-slate-200 p-3.5 bg-slate-50/40">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-slate-800">行銷費用（1%）</span>
+                  <span id="marketingRuleBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-medium">未達 15% 毛利</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1">註記：超過 15% 毛利才有（以未稅金額 × 1% 計算）</p>
+                <div class="mt-2 flex items-center justify-between">
+                  <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                    <input id="marketingAutoRule" type="checkbox" checked onchange="recalculateAll()" class="rounded border-slate-300" />
+                    <span>依 15% 毛利門檻自動判斷</span>
+                  </label>
+                  <span id="calcMarketingFee" class="text-sm font-bold text-slate-900 tabular-nums">$0</span>
+                </div>
+              </div>
+
+              <div class="rounded-xl border border-slate-200 p-3.5 bg-slate-50/40">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-slate-800">業務獎金（2%）</span>
+                  <span class="text-[11px] text-slate-500">未稅金額 × 2%</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1">可勾選是否計入簽呈成本合計</p>
+                <div class="mt-2 flex items-center justify-between">
+                  <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                    <input id="includeSalesBonus" type="checkbox" checked onchange="recalculateAll()" class="rounded border-slate-300" />
+                    <span>計入簽呈成本</span>
+                  </label>
+                  <span id="calcSalesBonus" class="text-sm font-bold text-slate-900 tabular-nums">$29,714</span>
+                </div>
+              </div>
+
+              <div class="rounded-xl border border-slate-200 p-3.5 bg-slate-50/40">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-slate-800">專案績效獎金 — 開發（10%）</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1">未稅金額 × 10%（預設未勾選計入，可依簽呈調整）</p>
+                <div class="mt-2 flex items-center justify-between">
+                  <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                    <input id="includeDevBonus" type="checkbox" onchange="recalculateAll()" class="rounded border-slate-300" />
+                    <span>計入績效獎金</span>
+                  </label>
+                  <span id="calcDevBonus" class="text-sm font-bold text-slate-900 tabular-nums">$0</span>
+                </div>
+              </div>
+
+              <div class="rounded-xl border border-slate-200 p-3.5 bg-slate-50/40">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-slate-800">專案績效獎金 — 其他（3%）</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1">未稅金額 × 3%（預設未勾選計入，可依簽呈調整）</p>
+                <div class="mt-2 flex items-center justify-between">
+                  <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                    <input id="includeOtherBonus" type="checkbox" onchange="recalculateAll()" class="rounded border-slate-300" />
+                    <span>計入績效獎金</span>
+                  </label>
+                  <span id="calcOtherBonus" class="text-sm font-bold text-slate-900 tabular-nums">$0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右側 5 欄：簽呈毛利與稅後盈餘總結卡 -->
+          <div class="lg:col-span-5">
+            <div class="rounded-2xl bg-slate-900 text-white p-5 sm:p-6 space-y-4 shadow-sm h-full flex flex-col justify-between">
+              <div class="space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-700/80 pb-3">
+                  <h3 class="text-sm font-bold tracking-wide">3. 簽呈毛利與稅後盈餘試算</h3>
+                  <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">即時試算</span>
+                </div>
+
+                <div class="flex items-center justify-between text-xs sm:text-sm">
+                  <span class="text-slate-300">合約未稅金額</span>
+                  <span id="summaryNetRevenue" class="font-semibold tabular-nums">$1,485,714</span>
+                </div>
+
+                <div class="flex items-center justify-between text-xs sm:text-sm">
+                  <span class="text-slate-300">簽呈成本合計</span>
+                  <span id="summaryTotalCost" class="font-semibold text-rose-300 tabular-nums">$2,549,714</span>
+                </div>
+
+                <div class="flex items-center justify-between text-sm sm:text-base pt-2 border-t border-slate-800">
+                  <span class="font-bold text-white">簽呈毛利</span>
+                  <span id="summaryGrossProfit" class="font-bold tabular-nums text-amber-300">-$1,064,000</span>
+                </div>
+
+                <div class="flex items-center justify-between text-xs sm:text-sm">
+                  <span class="text-slate-300">簽呈毛利率</span>
+                  <span id="summaryGrossMargin" class="font-bold tabular-nums text-amber-300">-71.62%</span>
+                </div>
+
+                <div class="flex items-center justify-between text-xs sm:text-sm pt-2 border-t border-slate-800">
+                  <span class="text-slate-300">專案績效獎金小計</span>
+                  <span id="summaryBonusSubtotal" class="font-semibold text-slate-200 tabular-nums">$0</span>
+                </div>
+
+                <div class="flex items-center justify-between text-sm sm:text-base pt-2 border-t border-slate-700/80">
+                  <span class="font-bold text-white">稅後盈餘</span>
+                  <span id="summaryNetProfit" class="font-bold tabular-nums text-emerald-300">-$1,064,000</span>
+                </div>
+
+                <div class="flex items-center justify-between text-xs sm:text-sm">
+                  <span class="text-slate-300">淨利率</span>
+                  <span id="summaryNetMargin" class="font-bold tabular-nums text-emerald-300">-71.62%</span>
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-slate-800 text-[11px] text-slate-400 leading-relaxed">
+                公式說明：簽呈毛利 = 未稅金額 − 簽呈成本合計；稅後盈餘 = 未稅金額 − 簽呈成本合計 − 專案績效獎金小計；毛利率／淨利率於分母為 0 時安全顯示 0.00%。
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 底部操作列 -->
+      <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="text-xs text-slate-500">
+          目前編輯紀錄 ID：<span id="currentRecordIdLabel" class="font-mono font-semibold text-slate-700">新建表單</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onclick="startNewRecord()"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition"
+          >
+            新增空白／重設表單
+          </button>
+          <button
+            type="button"
+            onclick="exportJSON()"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition"
+          >
+            匯出 JSON
+          </button>
+          <button
+            type="button"
+            onclick="exportCSV()"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition"
+          >
+            匯出 CSV
+          </button>
+          <button
+            type="button"
+            onclick="saveToLocalStorage()"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition"
+          >
+            儲存至本機清單
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== 視圖二：已建立評估清單／訂單狀態總覽 ==================== -->
+    <div id="listView" class="hidden space-y-6">
+      <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">已建立評估清單與訂單評估狀態總覽</h2>
+            <p class="text-xs text-slate-500 mt-0.5">資料儲存於瀏覽器本機（localStorage），可隨時載入編輯、匯出或刪除</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              onclick="switchView('form')"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-900 hover:bg-slate-800 text-white transition"
+            >
+              + 回到表單填寫
+            </button>
+            <button
+              type="button"
+              onclick="clearAllSavedRecords()"
+              class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition"
+            >
+              清空本機清單
+            </button>
+          </div>
+        </div>
+
+        <div id="savedListContainer" class="space-y-3">
+          <!-- 由 JavaScript 動態渲染 -->
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>駐點用可行性評估與成本簽呈線上表單（2027 試算版）</span>
+      <span>僅供內部評估試算與流程原型展示，資料不會自動回寫至正式系統</span>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. 全域狀態與預設資料設定
+    // =========================================================================
+    const STORAGE_KEY = 'feasibility_2027_records_v1';
+
+    // 預設範例訂單對應資料
+    const PRESET_ORDERS = {
+      T261008: {
+        orderNo: 'T261008',
+        clientName: '台新銀行',
+        projectName: '2027年台新PAY',
+        periodStart: '2027-01-01',
+        periodEnd: '2027-12-31',
+        projectOwner: '陳威廷Timmy',
+        contractUnitPrice: 130000,
+        contractMonths: 12,
+        contractUnits: 1
+      },
+      T251015: {
+        orderNo: 'T251015',
+        clientName: '台新銀行',
+        projectName: '2026年度台新PAY人力',
+        periodStart: '2026-01-01',
+        periodEnd: '2026-12-31',
+        projectOwner: '陳威廷Timmy',
+        contractUnitPrice: 130000,
+        contractMonths: 12,
+        contractUnits: 1
+      },
+      T260801: {
+        orderNo: 'T260801',
+        clientName: '德義資訊',
+        projectName: 'FCB_BAW升級案',
+        periodStart: '2026-06-01',
+        periodEnd: '2026-12-31',
+        projectOwner: '詹嘉鈴',
+        contractUnitPrice: 428571,
+        contractMonths: 7,
+        contractUnits: 1
+      }
+    };
+
+    // 駐點人力明細狀態陣列
+    let staffRows = [];
+    let currentEditingId = null;
+
+    // 數字格式化工具
+    function formatCurrency(num) {
+      const safeNum = Number.isFinite(num) ? num : 0;
+      const rounded = Math.round(safeNum);
+      const sign = rounded < 0 ? '-' : '';
+      return sign + '$' + Math.abs(rounded).toLocaleString('en-US');
+    }
+
+    function formatPercent(numerator, denominator) {
+      if (!denominator || !Number.isFinite(denominator) || denominator === 0) {
+        return '0.00%';
+      }
+      const pct = (numerator / denominator) * 100;
+      if (!Number.isFinite(pct)) return '0.00%';
+      return pct.toFixed(2) + '%';
+    }
+
+    function safeNumber(val, fallback = 0) {
+      const n = parseFloat(val);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    // 訊息提示列控制（取代 alert / confirm）
+    function showToast(message, type = 'info') {
+      const banner = document.getElementById('toastBanner');
+      const inner = document.getElementById('toastInner');
+      const msgEl = document.getElementById('toastMessage');
+
+      inner.className = 'rounded-xl px-4 py-3 text-sm font-medium flex items-center justify-between gap-3 border shadow-xs ';
+      if (type === 'success') {
+        inner.className += 'bg-emerald-50 text-emerald-900 border-emerald-200';
+      } else if (type === 'warn') {
+        inner.className += 'bg-amber-50 text-amber-900 border-amber-200';
+      } else {
+        inner.className += 'bg-slate-900 text-white border-slate-800';
+      }
+
+      msgEl.textContent = message;
+      banner.classList.remove('hidden');
+    }
+
+    function hideToast() {
+      document.getElementById('toastBanner').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 2. 視圖切換與表頭狀態連動
+    // =========================================================================
+    function switchView(viewName) {
+      const formView = document.getElementById('formView');
+      const listView = document.getElementById('listView');
+      const navFormBtn = document.getElementById('navFormBtn');
+      const navListBtn = document.getElementById('navListBtn');
+
+      if (viewName === 'list') {
+        formView.classList.add('hidden');
+        listView.classList.remove('hidden');
+        navListBtn.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-slate-900 text-white shadow-xs flex items-center gap-1.5';
+        navFormBtn.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900';
+        renderSavedList();
+      } else {
+        listView.classList.add('hidden');
+        formView.classList.remove('hidden');
+        navFormBtn.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-slate-900 text-white shadow-xs';
+        navListBtn.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+      }
+    }
+
+    function syncHeaderPreview() {
+      const orderNo = document.getElementById('orderNo').value.trim() || '未填單號';
+      const clientName = document.getElementById('clientName').value.trim() || '未填客戶';
+      const projectName = document.getElementById('projectName').value.trim() || '未填專案';
+      const docStatus = document.getElementById('docStatus').value;
+
+      document.getElementById('previewOrderCode').textContent = orderNo;
+      document.getElementById('previewOrderTitle').textContent = `${clientName} · ${projectName}`;
+
+      const docBadge = document.getElementById('docStatusBadge');
+      const feasBadge = document.getElementById('feasibilityStatusBadge');
+      const feasDesc = document.getElementById('feasibilityStatusDesc');
+      const headerSyncHint = document.getElementById('headerOrderSyncHint');
+
+      docBadge.textContent = docStatus;
+      if (docStatus === '已核准') {
+        docBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200';
+      } else if (docStatus === '待審核') {
+        docBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200';
+      } else {
+        docBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200';
+      }
+
+      // 評估單為「待審核」或「已核准」視為已完成可行性評估；「草稿」視為缺可行性評估
+      const isCompleted = docStatus === '待審核' || docStatus === '已核准';
+      if (isCompleted) {
+        feasBadge.textContent = '已完成可行性評估';
+        feasBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        feasDesc.textContent = `訂單 ${orderNo} 目前評估單狀態為「${docStatus}」，對應可行性評估狀態為「已完成可行性評估」。`;
+        headerSyncHint.textContent = `訂單 ${orderNo}：已完成可行性評估（${docStatus}）`;
+      } else {
+        feasBadge.textContent = '缺可行性評估';
+        feasBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+        feasDesc.textContent = `目前評估單狀態為「草稿」，對應訂單狀態仍標示為「缺可行性評估」；切換為「待審核」或「已核准」後將更新為「已完成可行性評估」。`;
+        headerSyncHint.textContent = `訂單 ${orderNo}：缺可行性評估（草稿）`;
+      }
+    }
+
+    function applyPresetOrder(code) {
+      const preset = PRESET_ORDERS[code];
+      if (!preset) return;
+      document.getElementById('orderNo').value = preset.orderNo;
+      document.getElementById('clientName').value = preset.clientName;
+      document.getElementById('projectName').value = preset.projectName;
+      document.getElementById('periodStart').value = preset.periodStart;
+      document.getElementById('periodEnd').value = preset.periodEnd;
+      document.getElementById('projectOwner').value = preset.projectOwner;
+      document.getElementById('contractUnitPrice').value = preset.contractUnitPrice;
+      document.getElementById('contractMonths').value = preset.contractMonths;
+      document.getElementById('contractUnits').value = preset.contractUnits;
+      syncHeaderPreview();
+      recalculateAll();
+      showToast(`已帶入範例訂單 ${code}（${preset.projectName}）。`, 'info');
+    }
+
+    // =========================================================================
+    // 3. Band 參數與駐點人力明細列管理
+    // =========================================================================
+    function toggleBandRatesPanel() {
+      document.getElementById('bandRatesPanel').classList.toggle('hidden');
+    }
+
+    function resetBandRates() {
+      document.getElementById('rate_Band9_day').value = 11000;
+      document.getElementById('rate_Band8_day').value = 10000;
+      document.getElementById('rate_Band7_day').value = 9000;
+      document.getElementById('rate_Band6_day').value = 8000;
+      document.getElementById('rate_Band5_day').value = 7000;
+      document.getElementById('rate_freelancer_mult').value = 1.15;
+      recalculateAll();
+      showToast('已還原 2027 年度 Band 日單價與外包倍率預設值。', 'info');
+    }
+
+    function getBandRatesConfig() {
+      const b9Day = safeNumber(document.getElementById('rate_Band9_day').value, 11000);
+      const b8Day = safeNumber(document.getElementById('rate_Band8_day').value, 10000);
+      const b7Day = safeNumber(document.getElementById('rate_Band7_day').value, 9000);
+      const b6Day = safeNumber(document.getElementById('rate_Band6_day').value, 8000);
+      const b5Day = safeNumber(document.getElementById('rate_Band5_day').value, 7000);
+      const freelancerMult = safeNumber(document.getElementById('rate_freelancer_mult').value, 1.15);
+
+      return {
+        Band9: b9Day * 20,
+        Band8: b8Day * 20,
+        Band7: b7Day * 20,
+        Band6: b6Day * 20,
+        Band5: b5Day * 20,
+        freelancerMult
+      };
+    }
+
+    function createDefaultStaffRows() {
+      return [
+        {
+          id: 'row_' + Date.now() + '_1',
+          role: 'PG',
+          name: '高何瑋Will',
+          billingType: 'Band5',
+          freelancerQuote: 0,
+          months: 12,
+          monthlyPriceNet: 123809.52,
+          note: '2027 全年駐點（進/退場時間說明）'
+        },
+        {
+          id: 'row_' + Date.now() + '_2',
+          role: 'SA',
+          name: '',
+          billingType: 'Band6',
+          freelancerQuote: 0,
+          months: 0,
+          monthlyPriceNet: 0,
+          note: ''
+        }
+      ];
+    }
+
+    function addStaffRow() {
+      staffRows.push({
+        id: 'row_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        role: 'PG',
+        name: '',
+        billingType: 'Band5',
+        freelancerQuote: 0,
+        months: 12,
+        monthlyPriceNet: 0,
+        note: ''
+      });
+      renderStaffRows();
+      recalculateAll();
+    }
+
+    function removeStaffRow(rowId) {
+      if (staffRows.length <= 1) {
+        showToast('至少需保留一筆駐點人力明細列。', 'warn');
+        return;
+      }
+      staffRows = staffRows.filter(r => r.id !== rowId);
+      renderStaffRows();
+      recalculateAll();
+    }
+
+    function updateStaffField(rowId, field, value) {
+      const row = staffRows.find(r => r.id === rowId);
+      if (!row) return;
+      if (field === 'role' || field === 'name' || field === 'billingType' || field === 'note') {
+        row[field] = value;
+      } else {
+        row[field] = safeNumber(value, 0);
+      }
+      recalculateAll();
+    }
+
+    function renderStaffRows() {
+      const tbody = document.getElementById('staffTableBody');
+      tbody.innerHTML = '';
+
+      staffRows.forEach((row, idx) => {
+        const isFreelancer = row.billingType === '外包/Freelancer';
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/70 transition';
+
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 text-center font-semibold text-slate-500 tabular-nums">${idx + 1}</td>
+          <td class="py-2.5 px-2">
+            <select
+              aria-label="角色"
+              onchange="updateStaffField('${row.id}', 'role', this.value)"
+              class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs sm:text-sm font-medium"
+            >
+              <option value="PM" ${row.role === 'PM' ? 'selected' : ''}>PM</option>
+              <option value="SA" ${row.role === 'SA' ? 'selected' : ''}>SA</option>
+              <option value="PG" ${row.role === 'PG' ? 'selected' : ''}>PG</option>
+              <option value="SD" ${row.role === 'SD' ? 'selected' : ''}>SD</option>
+              <option value="QA" ${row.role === 'QA' ? 'selected' : ''}>QA</option>
+              <option value="其他" ${row.role === '其他' ? 'selected' : ''}>其他</option>
+            </select>
+          </td>
+          <td class="py-2.5 px-2">
+            <input
+              type="text"
+              value="${escapeHtml(row.name)}"
+              placeholder="輸入姓名或待補"
+              oninput="updateStaffField('${row.id}', 'name', this.value)"
+              class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs sm:text-sm"
+            />
+          </td>
+          <td class="py-2.5 px-2">
+            <select
+              aria-label="計費類別"
+              onchange="updateStaffField('${row.id}', 'billingType', this.value)"
+              class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs sm:text-sm font-medium"
+            >
+              <option value="Band9" ${row.billingType === 'Band9' ? 'selected' : ''}>Band9</option>
+              <option value="Band8" ${row.billingType === 'Band8' ? 'selected' : ''}>Band8</option>
+              <option value="Band7" ${row.billingType === 'Band7' ? 'selected' : ''}>Band7</option>
+              <option value="Band6" ${row.billingType === 'Band6' ? 'selected' : ''}>Band6</option>
+              <option value="Band5" ${row.billingType === 'Band5' ? 'selected' : ''}>Band5</option>
+              <option value="外包/Freelancer" ${row.billingType === '外包/Freelancer' ? 'selected' : ''}>外包/Freelancer</option>
+            </select>
+          </td>
+          <td class="py-2.5 px-2">
+            <input
+              type="number"
+              min="0"
+              step="500"
+              value="${row.freelancerQuote}"
+              ${isFreelancer ? '' : 'disabled'}
+              oninput="updateStaffField('${row.id}', 'freelancerQuote', this.value)"
+              class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs sm:text-sm text-right tabular-nums ${isFreelancer ? 'bg-white text-slate-900' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}"
+            />
+          </td>
+          <td class="py-2.5 px-2">
+            <input
+              type="number"
+              min="0"
+              step="0.5"
+              value="${row.months}"
+              oninput="updateStaffField('${row.id}', 'months', this.value)"
+              class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs sm:text-sm text-right tabular-nums"
+            />
+          </td>
+          <td id="row_monthly_cost_${row.id}" class="py-2.5 px-3 text-right font-semibold text-slate-800 tabular-nums">$0</td>
+          <td id="row_total_cost_${row.id}" class="py-2.5 px-3 text-right font-bold text-slate-900 tabular-nums">$0</td>
+          <td class="py-2.5 px-2">
+            <input
+              type="number"
+              min="0"
+              step="100"
+              value="${row.monthlyPriceNet}"
+              oninput="updateStaffField('${row.id}', 'monthlyPriceNet', this.value)"
+              class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs sm:text-sm text-right tabular-nums"
+            />
+          </td>
+          <td id="row_total_rev_${row.id}" class="py-2.5 px-3 text-right font-semibold text-blue-700 tabular-nums">$0</td>
+          <td class="py-2.5 px-2">
+            <input
+              type="text"
+              value="${escapeHtml(row.note)}"
+              placeholder="進/退場時間說明"
+              oninput="updateStaffField('${row.id}', 'note', this.value)"
+              class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs sm:text-sm"
+            />
+          </td>
+          <td class="py-2.5 px-2 text-center">
+            <button
+              type="button"
+              onclick="removeStaffRow('${row.id}')"
+              title="刪除此列"
+              class="px-2 py-1 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition"
+            >
+              刪除
+            </button>
+          </td>
+        `;
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // =========================================================================
+    // 4. 完整計算引擎（駐點人力 + 合約稅務 + 成本簽呈）
+    // =========================================================================
+    function setMgmtPreset(qty, price, months) {
+      document.getElementById('mgmt_qty').value = qty;
+      document.getElementById('mgmt_price').value = price;
+      document.getElementById('mgmt_months').value = months;
+      recalculateAll();
+    }
+
+    function recalculateAll() {
+      const bandRates = getBandRatesConfig();
+
+      // 更新 Band 預覽文字
+      document.getElementById('rate_Band9_month_preview').textContent = `月單價：${formatCurrency(bandRates.Band9)}`;
+      document.getElementById('rate_Band8_month_preview').textContent = `月單價：${formatCurrency(bandRates.Band8)}`;
+      document.getElementById('rate_Band7_month_preview').textContent = `月單價：${formatCurrency(bandRates.Band7)}`;
+      document.getElementById('rate_Band6_month_preview').textContent = `月單價：${formatCurrency(bandRates.Band6)}`;
+      document.getElementById('rate_Band5_month_preview').textContent = `月單價：${formatCurrency(bandRates.Band5)}`;
+      document.getElementById('freelancerRateLabel').textContent = bandRates.freelancerMult.toFixed(2);
+
+      // 計算駐點人力明細各列與合計
+      let sumStaffCost = 0;
+      let sumStaffRevenue = 0;
+
+      staffRows.forEach(row => {
+        let monthlyCost = 0;
+        if (row.billingType === '外包/Freelancer') {
+          monthlyCost = safeNumber(row.freelancerQuote, 0) * bandRates.freelancerMult;
+        } else {
+          monthlyCost = bandRates[row.billingType] ?? 0;
+        }
+
+        const months = safeNumber(row.months, 0);
+        const totalCost = monthlyCost * months;
+        const monthlyRev = safeNumber(row.monthlyPriceNet, 0);
+        const totalRev = monthlyRev * months;
+
+        sumStaffCost += totalCost;
+        sumStaffRevenue += totalRev;
+
+        const mCostEl = document.getElementById(`row_monthly_cost_${row.id}`);
+        const tCostEl = document.getElementById(`row_total_cost_${row.id}`);
+        const tRevEl = document.getElementById(`row_total_rev_${row.id}`);
+
+        if (mCostEl) mCostEl.textContent = formatCurrency(monthlyCost);
+        if (tCostEl) tCostEl.textContent = formatCurrency(totalCost);
+        if (tRevEl) tRevEl.textContent = formatCurrency(totalRev);
+      });
+
+      const sumStaffProfit = sumStaffRevenue - sumStaffCost;
+      document.getElementById('sumStaffCost').textContent = formatCurrency(sumStaffCost);
+      document.getElementById('sumStaffRevenue').textContent = formatCurrency(sumStaffRevenue);
+      document.getElementById('sumStaffProfit').textContent = formatCurrency(sumStaffProfit);
+      document.getElementById('sumStaffGP').textContent = formatPercent(sumStaffProfit, sumStaffRevenue);
+
+      // 計算合約總價（含稅）、未稅金額、營業稅、印花稅
+      const unitPriceGross = safeNumber(document.getElementById('contractUnitPrice').value, 0);
+      const contractMonths = safeNumber(document.getElementById('contractMonths').value, 0);
+      const contractUnits = safeNumber(document.getElementById('contractUnits').value, 0);
+
+      const contractGross = unitPriceGross * contractMonths * contractUnits;
+      const contractNet = contractGross / 1.05;
+      const vatTax = contractNet * 0.05;
+      const stampTax = contractNet >= 0 ? Math.floor(contractNet / 1000) : 0;
+
+      document.getElementById('calcContractGross').textContent = formatCurrency(contractGross);
+      document.getElementById('calcContractNet').textContent = formatCurrency(contractNet);
+      document.getElementById('calcVatTax').textContent = formatCurrency(vatTax);
+      document.getElementById('calcStampTax').textContent = formatCurrency(stampTax);
+
+      // 計算簽呈人力、顧問與管理費
+      const pmSubtotal = safeNumber(document.getElementById('pm_qty').value, 0) *
+        safeNumber(document.getElementById('pm_price').value, 0) *
+        safeNumber(document.getElementById('pm_months').value, 0);
+
+      const saSubtotal = safeNumber(document.getElementById('sa_qty').value, 0) *
+        safeNumber(document.getElementById('sa_price').value, 0) *
+        safeNumber(document.getElementById('sa_months').value, 0);
+
+      const pgSubtotal = safeNumber(document.getElementById('pg_qty').value, 0) *
+        safeNumber(document.getElementById('pg_price').value, 0) *
+        safeNumber(document.getElementById('pg_months').value, 0);
+
+      const consultSubtotal = safeNumber(document.getElementById('consult_price').value, 0) *
+        safeNumber(document.getElementById('consult_months').value, 0);
+
+      const mgmtSubtotal = safeNumber(document.getElementById('mgmt_qty').value, 0) *
+        safeNumber(document.getElementById('mgmt_price').value, 0) *
+        safeNumber(document.getElementById('mgmt_months').value, 0);
+
+      document.getElementById('pm_subtotal').textContent = formatCurrency(pmSubtotal);
+      document.getElementById('sa_subtotal').textContent = formatCurrency(saSubtotal);
+      document.getElementById('pg_subtotal').textContent = formatCurrency(pgSubtotal);
+      document.getElementById('consult_subtotal').textContent = formatCurrency(consultSubtotal);
+      document.getElementById('mgmt_subtotal').textContent = formatCurrency(mgmtSubtotal);
+
+      // 先算不含行銷費用的基礎成本以判斷是否超過 15% 毛利門檻
+      const baseCostWithoutMarketing = pmSubtotal + saSubtotal + pgSubtotal + consultSubtotal + mgmtSubtotal;
+      const preProfit = contractNet - baseCostWithoutMarketing;
+      const preMarginRatio = contractNet !== 0 ? preProfit / contractNet : 0;
+      const over15Percent = preMarginRatio > 0.15;
+
+      const marketingAutoRule = document.getElementById('marketingAutoRule').checked;
+      const marketingRuleBadge = document.getElementById('marketingRuleBadge');
+      let marketingFee = 0;
+
+      if (marketingAutoRule) {
+        if (over15Percent) {
+          marketingFee = contractNet * 0.01;
+          marketingRuleBadge.textContent = '已達 >15% 毛利';
+          marketingRuleBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-medium';
+        } else {
+          marketingFee = 0;
+          marketingRuleBadge.textContent = '未達 15% 毛利';
+          marketingRuleBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-medium';
+        }
+      } else {
+        marketingFee = contractNet * 0.01;
+        marketingRuleBadge.textContent = '手動套用 1%';
+        marketingRuleBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-medium';
+      }
+
+      const includeSalesBonus = document.getElementById('includeSalesBonus').checked;
+      const salesBonusFee = includeSalesBonus ? contractNet * 0.02 : 0;
+
+      const includeDevBonus = document.getElementById('includeDevBonus').checked;
+      const includeOtherBonus = document.getElementById('includeOtherBonus').checked;
+      const devBonus = includeDevBonus ? contractNet * 0.10 : 0;
+      const otherBonus = includeOtherBonus ? contractNet * 0.03 : 0;
+      const bonusSubtotal = devBonus + otherBonus;
+
+      document.getElementById('calcMarketingFee').textContent = formatCurrency(marketingFee);
+      document.getElementById('calcSalesBonus').textContent = formatCurrency(salesBonusFee);
+      document.getElementById('calcDevBonus').textContent = formatCurrency(devBonus);
+      document.getElementById('calcOtherBonus').textContent = formatCurrency(otherBonus);
+
+      // 簽呈成本合計、簽呈毛利、毛利率、稅後盈餘、淨利率
+      const totalProposalCost = baseCostWithoutMarketing + marketingFee + salesBonusFee;
+      const proposalGrossProfit = contractNet - totalProposalCost;
+      const netProfitAfterTax = proposalGrossProfit - bonusSubtotal;
+
+      document.getElementById('summaryNetRevenue').textContent = formatCurrency(contractNet);
+      document.getElementById('summaryTotalCost').textContent = formatCurrency(totalProposalCost);
+      document.getElementById('summaryGrossProfit').textContent = formatCurrency(proposalGrossProfit);
+      document.getElementById('summaryGrossMargin').textContent = formatPercent(proposalGrossProfit, contractNet);
+      document.getElementById('summaryBonusSubtotal').textContent = formatCurrency(bonusSubtotal);
+      document.getElementById('summaryNetProfit').textContent = formatCurrency(netProfitAfterTax);
+      document.getElementById('summaryNetMargin').textContent = formatPercent(netProfitAfterTax, contractNet);
+
+      return {
+        sumStaffCost,
+        sumStaffRevenue,
+        sumStaffProfit,
+        contractGross,
+        contractNet,
+        vatTax,
+        stampTax,
+        pmSubtotal,
+        saSubtotal,
+        pgSubtotal,
+        consultSubtotal,
+        mgmtSubtotal,
+        marketingFee,
+        salesBonusFee,
+        totalProposalCost,
+        proposalGrossProfit,
+        devBonus,
+        otherBonus,
+        bonusSubtotal,
+        netProfitAfterTax
+      };
+    }
+
+    // =========================================================================
+    // 5. 本機儲存（localStorage）、載入編輯、匯出 JSON / CSV
+    // =========================================================================
+    function getSavedRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        return [];
+      }
+    }
+
+    function setSavedRecords(records) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        updateSavedBadgeCount();
+      } catch (err) {
+        showToast('本機儲存空間不足或受限，無法寫入資料。', 'warn');
+      }
+    }
+
+    function updateSavedBadgeCount() {
+      const records = getSavedRecords();
+      document.getElementById('savedCountBadge').textContent = records.length;
+    }
+
+    function collectCurrentFormPayload() {
+      const calc = recalculateAll();
+      const docStatus = document.getElementById('docStatus').value;
+      const orderNo = document.getElementById('orderNo').value.trim() || '未填單號';
+      const feasibilityStatus = (docStatus === '待審核' || docStatus === '已核准')
+        ? '已完成可行性評估'
+        : '缺可行性評估';
+
+      return {
+        id: currentEditingId || ('REC_' + Date.now()),
+        updatedAt: new Date().toLocaleString('zh-TW'),
+        orderNo,
+        clientName: document.getElementById('clientName').value.trim(),
+        projectName: document.getElementById('projectName').value.trim(),
+        periodStart: document.getElementById('periodStart').value,
+        periodEnd: document.getElementById('periodEnd').value,
+        projectOwner: document.getElementById('projectOwner').value.trim(),
+        fillDate: document.getElementById('fillDate').value,
+        docStatus,
+        feasibilityStatus,
+        staffRows: JSON.parse(JSON.stringify(staffRows)),
+        contract: {
+          unitPrice: safeNumber(document.getElementById('contractUnitPrice').value, 0),
+          months: safeNumber(document.getElementById('contractMonths').value, 0),
+          units: safeNumber(document.getElementById('contractUnits').value, 0)
+        },
+        proposalInputs: {
+          pm_qty: safeNumber(document.getElementById('pm_qty').value, 0),
+          pm_price: safeNumber(document.getElementById('pm_price').value, 0),
+          pm_months: safeNumber(document.getElementById('pm_months').value, 0),
+          sa_qty: safeNumber(document.getElementById('sa_qty').value, 0),
+          sa_price: safeNumber(document.getElementById('sa_price').value, 0),
+          sa_months: safeNumber(document.getElementById('sa_months').value, 0),
+          pg_qty: safeNumber(document.getElementById('pg_qty').value, 0),
+          pg_price: safeNumber(document.getElementById('pg_price').value, 0),
+          pg_months: safeNumber(document.getElementById('pg_months').value, 0),
+          consult_price: safeNumber(document.getElementById('consult_price').value, 0),
+          consult_months: safeNumber(document.getElementById('consult_months').value, 0),
+          mgmt_qty: safeNumber(document.getElementById('mgmt_qty').value, 0),
+          mgmt_price: safeNumber(document.getElementById('mgmt_price').value, 0),
+          mgmt_months: safeNumber(document.getElementById('mgmt_months').value, 0),
+          marketingAutoRule: document.getElementById('marketingAutoRule').checked,
+          includeSalesBonus: document.getElementById('includeSalesBonus').checked,
+          includeDevBonus: document.getElementById('includeDevBonus').checked,
+          includeOtherBonus: document.getElementById('includeOtherBonus').checked
+        },
+        summary: calc
+      };
+    }
+
+    function saveToLocalStorage() {
+      const payload = collectCurrentFormPayload();
+      const records = getSavedRecords();
+      const idx = records.findIndex(r => r.id === payload.id);
+
+      if (idx >= 0) {
+        records[idx] = payload;
+      } else {
+        records.unshift(payload);
+      }
+
+      currentEditingId = payload.id;
+      document.getElementById('currentRecordIdLabel').textContent = payload.id;
+      setSavedRecords(records);
+      showToast(`已儲存評估單（${payload.orderNo} · ${payload.projectName}），狀態為「${payload.feasibilityStatus}」。`, 'success');
+    }
+
+    function loadRecordById(id) {
+      const records = getSavedRecords();
+      const rec = records.find(r => r.id === id);
+      if (!rec) return;
+
+      currentEditingId = rec.id;
+      document.getElementById('currentRecordIdLabel').textContent = rec.id;
+      document.getElementById('orderNo').value = rec.orderNo || '';
+      document.getElementById('clientName').value = rec.clientName || '';
+      document.getElementById('projectName').value = rec.projectName || '';
+      document.getElementById('periodStart').value = rec.periodStart || '2027-01-01';
+      document.getElementById('periodEnd').value = rec.periodEnd || '2027-12-31';
+      document.getElementById('projectOwner').value = rec.projectOwner || '';
+      document.getElementById('fillDate').value = rec.fillDate || '2026-12-03';
+      document.getElementById('docStatus').value = rec.docStatus || '草稿';
+
+      if (rec.contract) {
+        document.getElementById('contractUnitPrice').value = rec.contract.unitPrice ?? 130000;
+        document.getElementById('contractMonths').value = rec.contract.months ?? 12;
+        document.getElementById('contractUnits').value = rec.contract.units ?? 1;
+      }
+
+      if (rec.proposalInputs) {
+        const p = rec.proposalInputs;
+        document.getElementById('pm_qty').value = p.pm_qty ?? 0;
+        document.getElementById('pm_price').value = p.pm_price ?? 85000;
+        document.getElementById('pm_months').value = p.pm_months ?? 0;
+        document.getElementById('sa_qty').value = p.sa_qty ?? 0;
+        document.getElementById('sa_price').value = p.sa_price ?? 85000;
+        document.getElementById('sa_months').value = p.sa_months ?? 0;
+        document.getElementById('pg_qty').value = p.pg_qty ?? 1;
+        document.getElementById('pg_price').value = p.pg_price ?? 70000;
+        document.getElementById('pg_months').value = p.pg_months ?? 12;
+        document.getElementById('consult_price').value = p.consult_price ?? 105000;
+        document.getElementById('consult_months').value = p.consult_months ?? 12;
+        document.getElementById('mgmt_qty').value = p.mgmt_qty ?? 1;
+        document.getElementById('mgmt_price').value = p.mgmt_price ?? 35000;
+        document.getElementById('mgmt_months').value = p.mgmt_months ?? 12;
+        document.getElementById('marketingAutoRule').checked = p.marketingAutoRule !== false;
+        document.getElementById('includeSalesBonus').checked = p.includeSalesBonus !== false;
+        document.getElementById('includeDevBonus').checked = Boolean(p.includeDevBonus);
+        document.getElementById('includeOtherBonus').checked = Boolean(p.includeOtherBonus);
+      }
+
+      staffRows = Array.isArray(rec.staffRows) && rec.staffRows.length > 0
+        ? JSON.parse(JSON.stringify(rec.staffRows))
+        : createDefaultStaffRows();
+
+      renderStaffRows();
+      syncHeaderPreview();
+      recalculateAll();
+      switchView('form');
+      showToast(`已載入評估單 ${rec.orderNo} 供編輯。`, 'info');
+    }
+
+    function deleteRecordById(id) {
+      const records = getSavedRecords().filter(r => r.id !== id);
+      setSavedRecords(records);
+      if (currentEditingId === id) {
+        currentEditingId = null;
+        document.getElementById('currentRecordIdLabel').textContent = '新建表單';
+      }
+      renderSavedList();
+      showToast('已刪除該筆本機評估紀錄。', 'info');
+    }
+
+    function clearAllSavedRecords() {
+      setSavedRecords([]);
+      currentEditingId = null;
+      document.getElementById('currentRecordIdLabel').textContent = '新建表單';
+      renderSavedList();
+      showToast('已清空本機儲存的所有評估紀錄。', 'warn');
+    }
+
+    function startNewRecord() {
+      currentEditingId = null;
+      document.getElementById('currentRecordIdLabel').textContent = '新建表單';
+      document.getElementById('docStatus').value = '草稿';
+      applyPresetOrder('T261008');
+      resetBandRates();
+      setMgmtPreset(1, 35000, 12);
+      document.getElementById('pm_qty').value = 0;
+      document.getElementById('pm_price').value = 85000;
+      document.getElementById('pm_months').value = 0;
+      document.getElementById('sa_qty').value = 0;
+      document.getElementById('sa_price').value = 85000;
+      document.getElementById('sa_months').value = 0;
+      document.getElementById('pg_qty').value = 1;
+      document.getElementById('pg_price').value = 70000;
+      document.getElementById('pg_months').value = 12;
+      document.getElementById('consult_price').value = 105000;
+      document.getElementById('consult_months').value = 12;
+      document.getElementById('marketingAutoRule').checked = true;
+      document.getElementById('includeSalesBonus').checked = true;
+      document.getElementById('includeDevBonus').checked = false;
+      document.getElementById('includeOtherBonus').checked = false;
+
+      staffRows = createDefaultStaffRows();
+      renderStaffRows();
+      syncHeaderPreview();
+      recalculateAll();
+      showToast('已重設為 2027 預設表單內容。', 'info');
+    }
+
+    function renderSavedList() {
+      const container = document.getElementById('savedListContainer');
+      const records = getSavedRecords();
+
+      if (records.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-2xl border border-dashed border-slate-300 p-8 text-center space-y-2">
+            <p class="text-sm font-semibold text-slate-700">目前本機尚無已儲存的可行性評估單</p>
+            <p class="text-xs text-slate-500">請回到「可行性評估表單」填寫後，點擊「儲存至本機清單」。</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = records.map(rec => {
+        const isDone = rec.feasibilityStatus === '已完成可行性評估';
+        const statusChip = isDone
+          ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">已完成可行性評估</span>'
+          : '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">缺可行性評估</span>';
+
+        const sum = rec.summary || {};
+
+        return `
+          <div class="rounded-2xl border border-slate-200 p-4 sm:p-5 bg-white hover:border-slate-300 transition flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm sm:text-base font-bold text-blue-700 tabular-nums">${escapeHtml(rec.orderNo)}</span>
+                <span class="text-slate-300">/</span>
+                <span class="text-sm sm:text-base font-bold text-slate-900">${escapeHtml(rec.clientName)} — ${escapeHtml(rec.projectName)}</span>
+                <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">${escapeHtml(rec.docStatus)}</span>
+                ${statusChip}
+              </div>
+              <div class="text-xs text-slate-500 flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
+                <span>負責人：${escapeHtml(rec.projectOwner || '-')}</span>
+                <span>期間：${escapeHtml(rec.periodStart || '-')} ~ ${escapeHtml(rec.periodEnd || '-')}</span>
+                <span>合約未稅：${formatCurrency(sum.contractNet || 0)}</span>
+                <span>簽呈毛利：${formatCurrency(sum.proposalGrossProfit || 0)}</span>
+                <span>稅後盈餘：${formatCurrency(sum.netProfitAfterTax || 0)}</span>
+                <span>更新：${escapeHtml(rec.updatedAt || '-')}</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onclick="loadRecordById('${rec.id}')"
+                class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition"
+              >
+                載入編輯
+              </button>
+              <button
+                type="button"
+                onclick="deleteRecordById('${rec.id}')"
+                class="px-3 py-1.5 rounded-xl text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition"
+              >
+                刪除
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function triggerFileDownload(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportJSON() {
+      const payload = collectCurrentFormPayload();
+      const filename = `可行性評估_${payload.orderNo}_${payload.fillDate || 'export'}.json`;
+      triggerFileDownload(JSON.stringify(payload, null, 2), filename, 'application/json;charset=utf-8');
+      showToast(`已匯出 JSON 檔案：${filename}`, 'success');
+    }
+
+    function exportCSV() {
+      const p = collectCurrentFormPayload();
+      const s = p.summary;
+      const rows = [
+        ['區塊', '項目', '數值'],
+        ['表頭', '訂單編號', p.orderNo],
+        ['表頭', '客戶名稱', p.clientName],
+        ['表頭', '專案名稱', p.projectName],
+        ['表頭', '專案期間起', p.periodStart],
+        ['表頭', '專案期間訖', p.periodEnd],
+        ['表頭', '專案負責人', p.projectOwner],
+        ['表頭', '評估單狀態', p.docStatus],
+        ['表頭', '訂單可行性狀態', p.feasibilityStatus],
+        ['駐點彙總', '駐點總成本合計', Math.round(s.sumStaffCost)],
+        ['駐點彙總', '駐點總售價未稅合計', Math.round(s.sumStaffRevenue)],
+        ['駐點彙總', '駐點評估利潤', Math.round(s.sumStaffProfit)],
+        ['駐點彙總', '駐點評估GP', formatPercent(s.sumStaffProfit, s.sumStaffRevenue)],
+        ['合約稅務', '合約總價含稅', Math.round(s.contractGross)],
+        ['合約稅務', '合約未稅金額', Math.round(s.contractNet)],
+        ['合約稅務', '營業稅額5%', Math.round(s.vatTax)],
+        ['合約稅務', '印花稅', Math.round(s.stampTax)],
+        ['成本簽呈', 'PM小計', Math.round(s.pmSubtotal)],
+        ['成本簽呈', 'SA小計', Math.round(s.saSubtotal)],
+        ['成本簽呈', 'PG小計', Math.round(s.pgSubtotal)],
+        ['成本簽呈', '顧問費用悅慶', Math.round(s.consultSubtotal)],
+        ['成本簽呈', '管理費用', Math.round(s.mgmtSubtotal)],
+        ['成本簽呈', '行銷費用1%', Math.round(s.marketingFee)],
+        ['成本簽呈', '業務獎金2%', Math.round(s.salesBonusFee)],
+        ['成本簽呈', '簽呈成本合計', Math.round(s.totalProposalCost)],
+        ['成本簽呈', '簽呈毛利', Math.round(s.proposalGrossProfit)],
+        ['成本簽呈', '簽呈毛利率', formatPercent(s.proposalGrossProfit, s.contractNet)],
+        ['成本簽呈', '專案績效獎金小計', Math.round(s.bonusSubtotal)],
+        ['成本簽呈', '稅後盈餘', Math.round(s.netProfitAfterTax)],
+        ['成本簽呈', '淨利率', formatPercent(s.netProfitAfterTax, s.contractNet)]
+      ];
+
+      const csvContent = '\uFEFF' + rows
+        .map(r => r.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','))
+        .join('\n');
+
+      const filename = `可行性評估_${p.orderNo}_${p.fillDate || 'export'}.csv`;
+      triggerFileDownload(csvContent, filename, 'text/csv;charset=utf-8;');
+      showToast(`已匯出 CSV 檔案：${filename}`, 'success');
+    }
+
+    // =========================================================================
+    // 6. 初始化執行
+    // =========================================================================
+    (function initApp() {
+      staffRows = createDefaultStaffRows();
+      renderStaffRows();
+      syncHeaderPreview();
+      recalculateAll();
+      updateSavedBadgeCount();
+    })();
+  </script>
+</body>
+</html>
