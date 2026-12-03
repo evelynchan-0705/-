@@ -498,10 +498,8 @@
             style="flex: 1 1 380px;"
           />
           <button type="button" class="btn-soft" onclick="fetchOrderCsv()">抓取 CSV 更新主檔</button>
-          <label class="inline-flex" style="margin:0;cursor:pointer;">
-            <button type="button" onclick="document.getElementById('csvFileInput').click()">匯入本機 CSV 主檔</button>
-            <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none;" onchange="handleLocalCsvFile(event)" />
-          </label>
+          <button type="button" onclick="triggerLocalCsvImport()">匯入本機 CSV 主檔</button>
+          <input type="file" id="csvFileInput" accept=".csv,text/csv,text/plain" style="display:none;" onchange="handleLocalCsvFile(event)" />
           <button type="button" onclick="resetMasterOrders()">還原內建主檔</button>
         </div>
 
@@ -1487,12 +1485,10 @@
     }
 
     function parseOrdersFromCsvText(csvText) {
-      const lines = csvText.split(/
-?
-/).map((l) => l.trim()).filter(Boolean);
+      const lines = csvText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
       if (lines.length < 2) return [];
 
-      const headers = parseCsvLine(lines[0]).map((h) => h.replace(/^﻿/, ""));
+      const headers = parseCsvLine(lines[0]).map((h) => h.replace(/^\uFEFF/, ""));
       const idxOrder = headers.findIndex((h) => h.includes("訂單編號"));
       if (idxOrder === -1) return [];
 
@@ -1588,6 +1584,16 @@
         );
         showToast("CSV 抓取受限，請改用匯入本機 CSV");
       }
+    }
+
+    function triggerLocalCsvImport() {
+      const input = document.getElementById("csvFileInput");
+      if (!input) {
+        showToast("找不到檔案選擇元件");
+        return;
+      }
+      input.value = "";
+      input.click();
     }
 
     function handleLocalCsvFile(event) {
@@ -2105,3 +2111,4 @@
   </script>
 </body>
 </html>
+正在分析
